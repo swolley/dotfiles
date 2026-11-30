@@ -548,6 +548,28 @@ configure_corne_usb_rescan() {
   fi
 }
 
+configure_hdmi_surround() {
+  local dir="$REPO_DIR/scripts/zenbook-hdmi-surround"
+  local wp="$HOME/.config/wireplumber/wireplumber.conf.d/51-pioneer-surround.conf"
+  [ -d "$dir" ] || { warn "$dir missing, skipping"; return; }
+  # Only on the ZenBook: the IPC4 switch is about its SOF topology, and the
+  # 5.1 rule about the amplifier it gets plugged into. See the README.
+  case "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" in
+    *UX482EGR*) ;;
+    *) return ;;
+  esac
+  if cmp -s "$dir/sof-ipc4.conf" /etc/modprobe.d/sof-ipc4.conf; then
+    ok "SOF already on IPC4"
+  else
+    info "SOF on IPC4 (takes effect at the next boot)"
+    run sudo install -Dm644 "$dir/sof-ipc4.conf" /etc/modprobe.d/sof-ipc4.conf
+  fi
+  if ! cmp -s "$dir/51-pioneer-surround.conf" "$wp"; then
+    info "5.1 on the Pioneer amplifier"
+    run install -Dm644 "$dir/51-pioneer-surround.conf" "$wp"
+  fi
+}
+
 configure_gtk_interface() {
   local schema=org.gnome.desktop.interface
   if ! gsettings list-schemas 2>/dev/null | grep -qx "$schema"; then
@@ -1058,6 +1080,9 @@ configure_tidal
 
 section "Keyboard"
 configure_corne_usb_rescan
+
+section "HDMI audio"
+configure_hdmi_surround
 
 section "GTK appearance"
 install_qogir
