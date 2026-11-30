@@ -8,6 +8,10 @@ inkscape
 krita
 picard
 quodlibet
+# video player, in place of GNOME's Totem: it decodes in hardware, lets the
+# output device and the audio track be chosen from the keyboard, and does not
+# depend on the gstreamer plugin set being complete to open a file.
+mpv
 tidal-hifi
 transmission-gtk
 nicotine+
