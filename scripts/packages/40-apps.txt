@@ -8,6 +8,11 @@ inkscape
 krita
 picard
 quodlibet
+# its GStreamer backend: WAV, FLAC, MP4 and the other demuxers live here.
+# Quod Libet only lists it as optional, and it used to come in as a dependency
+# of Totem: removing Totem with -Rns took it away and left Quod Libet unable to
+# open a WAV file.
+gst-plugins-good
 # video player, in place of GNOME's Totem: it decodes in hardware, lets the
 # output device and the audio track be chosen from the keyboard, and does not
 # depend on the gstreamer plugin set being complete to open a file.
