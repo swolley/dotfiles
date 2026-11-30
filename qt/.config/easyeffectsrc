@@ -1,0 +1,15 @@
+# Easy Effects 8 runs a KColorSchemeManager of its own, and with no scheme
+# chosen here it activates the default one, the light Breeze compiled into the
+# library, on top of whatever kdeglobals says. kdeconnect, with the same
+# libraries but no manager, comes up dark from kdeglobals; Easy Effects came
+# up white.
+#
+# Naming a scheme stops that. There is no Noctalia.colors to load, so the
+# manager applies nothing and the palette stays the one noctalia generates in
+# ~/.config/kdeglobals, following theme changes like every other KDE app.
+# Checked both ways, with and without this file.
+#
+# The rest of the Easy Effects settings live in ~/.config/easyeffects/db/,
+# which is per-machine state and not in the repo.
+[UiSettings]
+ColorScheme=Noctalia
