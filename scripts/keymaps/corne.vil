@@ -107,7 +107,7 @@
 			[
 				"KC_TRNS",
 				"LSFT(KC_1)",
-				"RALT(KC_SCOLON)",
+				"KC_NO",
 				"RALT(KC_QUOTE)",
 				"LSFT(KC_4)",
 				"LSFT(KC_5)",
@@ -118,17 +118,17 @@
 				"LSFT(KC_0)",
 				"KC_SLASH",
 				"LSFT(KC_SLASH)",
-				"LSFT(KC_DOT)",
-				"LSFT(KC_COMMA)",
+				"LSFT(KC_MINUS)",
+				"RALT(KC_SCOLON)",
 				"KC_MINUS"
 			],
 			[
 				"KC_TRNS",
 				"KC_NONUS_BSLASH",
 				"LSFT(KC_NONUS_BSLASH)",
-				"KC_NO",
 				"LSFT(KC_GRAVE)",
-				"LSFT(KC_MINUS)",
+				"LSFT(KC_DOT)",
+				"LSFT(KC_COMMA)",
 				"RALT(KC_MINUS)"
 			],
 			[
