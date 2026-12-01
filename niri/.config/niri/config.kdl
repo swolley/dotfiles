@@ -433,9 +433,9 @@ binds {
         spawn-sh "noctalia msg desktop-widgets-toggle";
     }
 
-    Mod+W {
-        spawn-sh "noctalia msg wifi-toggle";
-    }
+    // Mod+W is free on purpose: it switched the wifi off, too easy to hit by
+    // accident for something that cuts the connection. The control center
+    // (Mod+Shift+W) still has the toggle.
 
     Mod+Shift+W {
         spawn-sh "noctalia msg panel-toggle control-center network";
@@ -457,9 +457,9 @@ binds {
         spawn-sh "noctalia msg notification-clear-active";
     }
 
-    Mod+T {
-        spawn-sh "noctalia msg theme-mode-toggle";
-    }
+    // Mod+T is free on purpose: it flipped noctalia between dark and light,
+    // and the greeter sync carried the light mode to the login screen too.
+    // The switch is still in the noctalia settings.
 
     Mod+Ctrl+T {
         spawn-sh "noctalia msg panel-toggle wallpaper";
