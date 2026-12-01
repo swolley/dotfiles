@@ -26,7 +26,6 @@ file-roller
 loupe
 # papers is the GNOME document viewer, successor to evince
 papers
-totem
 gvfs
 gvfs-afc
 gvfs-gphoto2
