@@ -163,7 +163,7 @@ SSH and GPG keys, monitor layout, NVIDIA mode and the noctalia overrides in
 | `easyeffects` | `~/.config/easyeffects/db/`, `~/.local/share/easyeffects/` (presets, impulses, autoload) |
 | `kitty` | `~/.config/kitty/` |
 | `lazygit` | `~/.config/lazygit/config.yml` |
-| `niri` | `~/.config/niri/`, `~/.config/xdg-desktop-portal/niri-portals.conf`, `~/.config/xdg-terminals.list`, `~/.local/share/applications/terminal-single.desktop`, autostart |
+| `niri` | `~/.config/niri/`, `~/.config/xdg-desktop-portal/niri-portals.conf`, `~/.config/xdg-terminals.list`, `~/.local/share/applications/terminal-single.desktop`, `~/.config/environment.d/gsk-renderer.conf`, autostart |
 | `noctalia` | `~/.config/noctalia/config.toml`, `~/.config/noctalia/palettes/`, autostart |
 | `nvim` | `~/.config/nvim/` |
 | `ssh` | `~/.config/environment.d/ssh-agent.conf` (`SSH_AUTH_SOCK` for the systemd agent) |

@@ -230,7 +230,17 @@ window-rule {
 // local/override file or keep it as the default) is deferred.
 // Firefox opens on the big built-in screen, on its first workspace.
 // Moving it by hand is still possible: the rule only applies on open.
-// (No Teams/Outlook-specific window rules exist in this config.)
+// Teams opens secondary windows (call pop-outs, screen-share picker) with the
+// default title "Teams for Linux" and a fixed 800x600 size hint: show them as
+// floating popups instead of tiling them in the column grid. The main window
+// changes its title once the chat loads ("Chat | ... | Microsoft Teams").
+// Caveat: right at launch the main window also has the default title, so if
+// it starts floating, this rule has to be narrowed or removed.
+window-rule {
+    match app-id=r#"^teams-for-linux$"# title=r#"^Teams for Linux$"#
+    open-floating true
+}
+
 window-rule {
     match app-id=r#"^firefox$"#
     open-on-output "eDP-1"
