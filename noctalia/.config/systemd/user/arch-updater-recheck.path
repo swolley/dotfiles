@@ -5,9 +5,12 @@ Description=Re-check updates in the noctalia arch-updater widget when pacman cha
 # The local package database changes whenever pacman/paru installs, upgrades
 # or removes something, from any terminal.
 PathChanged=/var/lib/pacman/local
-# Rate limit: one re-check at a time, however many files pacman touches.
-TriggerLimitIntervalSec=30
-TriggerLimitBurst=1
+# No TriggerLimit*: hitting it does not just drop the event, it puts the path
+# unit in "failed" for good. With burst 1 / 30 s, a single install fired it
+# twice (once during the transaction, once for the changes made while the
+# service was running) and every later upgrade went unnoticed until the next
+# login. Bursts are absorbed by the service instead: while it waits for
+# pacman's lock it stays active and further changes do not start it again.
 
 [Install]
 WantedBy=default.target
