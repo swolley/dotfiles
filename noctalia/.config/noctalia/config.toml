@@ -79,6 +79,7 @@ lock_before_suspend = true
 
 # "action" selects what the behavior does (lock, screen-off, suspend,
 # lock-and-suspend, custom); left empty the behavior does nothing.
+
 [idle.behavior.lock]
 action = "lock"
 enabled = true
@@ -94,7 +95,6 @@ timeout = 240
 # settings, so two capsules on the same bar can show different things. They
 # are found under [widget.usage].
 provider_antigravity = "off"
-
 notify = false
 notify_reset_credits = false
 warn_percent = 75
@@ -118,6 +118,7 @@ config_review = false
 
 # Personal preference kept here temporarily (community plugin list); final
 # decision (move to a local/override file or keep as default) deferred.
+
 [plugins]
 enabled = [
     "alexander/screen-toolkit",
@@ -184,14 +185,12 @@ wallpaper_scheme = "m3-content"
 
     [theme.templates]
     builtin_ids = [ "gtk3", "gtk4", "niri", "qt" ]
-    # Personal preference kept here temporarily (community template list);
-    # final decision (move to a local/override file or keep as default)
-    # deferred.
-    community_ids = [ "bat", "claude-code", "codex", "fzf", "inkscape", "lazygit", "pywalfox", "vscode" ]
+    community_ids = [ "claude-code", "codex", "pywalfox", "inkscape", "libreoffice", "vscode", "bat", "fzf", "lazygit" ]
 
     # Extra palette colors (the soft tones used by tmux, starship, kitty, nvim).
     # blend = false keeps the exact hue; templates read them as
     # colors.<name>_source.<mode>.hex. Other users: change them here.
+
     [theme.templates.custom_colors]
     soft_bg = { color = "#1c1c1e", blend = false }
     soft_fg = { color = "#d8ddd9", blend = false }
@@ -220,12 +219,14 @@ wallpaper_scheme = "m3-content"
     ansi_white_bright = { color = "#ffffff", blend = false }
 
     # tmux reads the generated file with source-file (see .tmux.conf).
+
     [theme.templates.user.tmux]
     input_path = "$XDG_CONFIG_HOME/noctalia/templates/tmux-colors.conf"
     output_path = "$XDG_CONFIG_HOME/tmux/noctalia-colors.conf"
 
     # kitty includes the generated file (see kitty.conf); SIGUSR1 reloads the
     # open windows.
+
     [theme.templates.user.kitty]
     input_path = "$XDG_CONFIG_HOME/noctalia/templates/kitty-colors.conf"
     output_path = "$XDG_CONFIG_HOME/kitty/noctalia-colors.conf"
@@ -233,12 +234,14 @@ wallpaper_scheme = "m3-content"
 
     # Neovim: the palette module loads the generated file from the cache and
     # falls back to its own values (nvim/.config/nvim/lua/noctalia/palette.lua).
+
     [theme.templates.user.nvim]
     input_path = "$XDG_CONFIG_HOME/noctalia/templates/nvim-palette.lua"
     output_path = "$XDG_CACHE_HOME/noctalia/nvim-palette.lua"
 
     # gitmux has no include: noctalia writes the whole config to the cache and
     # tmux.conf prefers it over ~/.gitmux.conf (the fallback in the dotfiles).
+
     [theme.templates.user.gitmux]
     input_path = "$XDG_CONFIG_HOME/noctalia/templates/gitmux.conf"
     output_path = "$XDG_CACHE_HOME/noctalia/gitmux.conf"
@@ -247,6 +250,7 @@ wallpaper_scheme = "m3-content"
     # hand-written it fell behind at every theme change. The file is fully
     # generated, so ~/.config/kdeglobals is no longer a link to the repo (it
     # would overwrite it); only the template lives in the repo.
+
     [theme.templates.user.kdeglobals]
     input_path = "$XDG_CONFIG_HOME/noctalia/templates/kdeglobals"
     output_path = "$XDG_CONFIG_HOME/kdeglobals"
@@ -257,6 +261,7 @@ wallpaper_scheme = "m3-content"
 
     # starship reads a single file: noctalia generates the palette and the
     # script joins it with the prompt structure into ~/.config/starship.toml.
+
     [theme.templates.user.starship]
     input_path = "$XDG_CONFIG_HOME/noctalia/templates/starship-palette.toml"
     output_path = "$XDG_CACHE_HOME/noctalia/starship-palette.toml"
@@ -289,6 +294,9 @@ glyph = "adjustments"
 
 [widget.media]
 hide_when_no_media = true
+
+show_progress = true
+title_scroll = "on_hover"
 
 [widget.network]
 enabled = false
@@ -374,6 +382,8 @@ type = "yuuto/arch-updater:widget"
 
 hide_on_empty = true
 
+config_badge = false
+
 [calendar]
 dedupe_events = true
 enabled = true
@@ -423,6 +433,7 @@ enable_charging_animation = false
 # Claude is matched with match, which looks at the application name (here
 # "Claude") and not at the text: the title and body change with every alert
 # and the word "Claude" is not necessarily there.
+
 [notification.filter.claude]
 match = "claude"
 save_history = false
@@ -431,6 +442,7 @@ override_duration = 3000
 # Laravel Mix, on the other hand, notifies through node, so it cannot be
 # recognized by the application name: the regex on the text remains,
 # wrapped in ".*" so it works both as a search and as a full match.
+
 [notification.filter.laravel-mix]
 match_content = ".*[Ll]aravel [Mm]ix.*"
 save_history = false
@@ -441,6 +453,7 @@ override_duration = 3000
 # filter. match_content is a regex on the text, and ".*" catches everything;
 # with match = "" instead nothing gets hooked. The previous five seconds were
 # too many.
+
 [notification.filter.tutte]
 match_content = ".*"
 override_duration = 3000
