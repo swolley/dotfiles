@@ -22,7 +22,7 @@ Each top-level directory is a **stow package**. Stow creates symlinks from that 
 ├── starship/        → ~/.config/starship/ (structure.toml + default palette; ~/.config/starship.toml is built from them)
 ├── tmux/            → ~/.tmux.conf, ~/.tmux/
 ├── zshrc/           → ~/.zshrc, ~/.zshrc_customs.zsh
-└── scripts/         → setup-machine.sh, install-niri.sh, pkg, aur-wrap, dotfiles-updates
+└── scripts/         → setup-machine.sh, pkg, aur-wrap, dotfiles-updates
 ```
 
 ## Prerequisites
@@ -230,19 +230,13 @@ GNU Stow, and package/UI choices differ (e.g. Nautilus instead of Dolphin for no
 machine (packages by group, stow, per-machine files, login manager, cleanup). See
 [docs/ADAPTING.md](docs/ADAPTING.md) before running it.
 
-`scripts/install-niri.sh` is the older, minimal helper: it only installs the niri
-packages and stows `kitty` and `niri`. It does **not** wipe `~/.config` and does
-**not** replace GNOME.
+It runs a full system update first (repos + AUR, through paru or yay); skip it
+with `--no-update`. For just the niri session on a machine that already has the
+rest:
 
 ```bash
-cd ~/.dotfiles
-./scripts/install-niri.sh           # also runs pacman -Syu
-./scripts/install-niri.sh --no-update
+./scripts/setup-machine.sh --only niri-noctalia
 ```
-
-It installs `niri`, `noctalia` (v5 from `extra/`), `xwayland-satellite`, portals,
-the pipewire stack, `kitty`, grim/slurp, and optionally removes leftover Noctalia v4
-AUR packages (`noctalia-shell`, `noctalia-qs`, `quickshell`, `quickshell-git`).
 
 ## Defaults worth knowing
 

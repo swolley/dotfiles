@@ -75,6 +75,13 @@ polkit-gnome
 gnome-shell
 gdm
 
+# --- noctalia v4 (AUR, Quickshell based): v5 is the native extra/noctalia and
+# does not use them. Matched by exact name, so v5 is never touched.
+noctalia-shell
+noctalia-qs
+quickshell
+quickshell-git
+
 # NOTE: the NVIDIA and cuda packages are deliberately NOT listed here. On this
 # laptop the GPU is not visible and they are 6 GB wasted, but a machine that
 # actually has one needs them: the nvidia group installs them, and

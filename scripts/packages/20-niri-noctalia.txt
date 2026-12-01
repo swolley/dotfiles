@@ -3,6 +3,14 @@ niri
 noctalia
 xwayland-satellite
 xdg-desktop-portal-wlr
+# audio: EndeavourOS ships these, plain Arch does not. pipewire-jack replaces
+# jack2, pipewire-pulse replaces pulseaudio (pacman asks to swap them).
+pipewire
+pipewire-audio
+pipewire-alsa
+pipewire-pulse
+pipewire-jack
+wireplumber
 nwg-displays
 # file manager and its "Open in Terminal" entry, which is configurable:
 # the gnome-terminal one is hardcoded and would open a new window

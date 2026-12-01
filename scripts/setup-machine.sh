@@ -18,11 +18,17 @@
 #                                           # (more than one separated by commas, none = no IDE)
 #   ./scripts/setup-machine.sh --dry-run    # shows what it would do
 #   ./scripts/setup-machine.sh --list       # lists the groups and the IDEs
+#   ./scripts/setup-machine.sh --no-update  # skip the full system update (repos + AUR)
 
 set -euo pipefail
 
-RED="\033[1;31m"; GREEN="\033[1;32m"; YELLOW="\033[1;33m"
-BLUE="\033[1;34m"; CYAN="\033[1;36m"; DIM="\033[2m"; RESET="\033[0m"
+RED="\033[1;31m"
+GREEN="\033[1;32m"
+YELLOW="\033[1;33m"
+BLUE="\033[1;34m"
+CYAN="\033[1;36m"
+DIM="\033[2m"
+RESET="\033[0m"
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PKG_DIR="$REPO_DIR/scripts/packages"
@@ -32,8 +38,9 @@ ASSUME_YES=0
 DRY_RUN=0
 DO_STOW=1
 DO_SERVICES=1
+DO_UPDATE=1
 ONLY=""
-IDE_CHOICE=""   # from --ide: comma-separated keys, or "none"
+IDE_CHOICE="" # from --ide: comma-separated keys, or "none"
 IDE_PKGS=()
 
 # IDEs to choose from when installing a dev-* group: "key|label|packages".
@@ -53,8 +60,8 @@ IDES=(
 # The login manager (greetd) is not here: configure_login_manager handles it,
 # because it must never run alongside another display manager.
 SERVICES_SYSTEM=(NetworkManager firewalld avahi-daemon lm_sensors
-                 power-profiles-daemon fstrim.timer paccache.timer
-                 forticlient earlyoom)
+  power-profiles-daemon fstrim.timer paccache.timer
+  forticlient earlyoom)
 # ssh-agent.socket: the systemd SSH agent; SSH_AUTH_SOCK is set by the stow
 # package ssh (~/.config/environment.d/ssh-agent.conf).
 # arch-updater-recheck.path: tells the noctalia update widget to re-check when
@@ -68,10 +75,13 @@ SERVICES_USER=(ssh-agent.socket arch-updater-recheck.path noctalia-plugin-patche
 STOW_SKIP="scripts easyeffects"
 
 section() { echo -e "\n${CYAN}==>${RESET} ${BLUE}$1${RESET}"; }
-info()    { echo -e "    $*"; }
-ok()      { echo -e "    ${GREEN}ok${RESET} $*"; }
-warn()    { echo -e "    ${YELLOW}warning${RESET} $*"; }
-die()     { echo -e "${RED}error:${RESET} $*" >&2; exit 1; }
+info() { echo -e "    $*"; }
+ok() { echo -e "    ${GREEN}ok${RESET} $*"; }
+warn() { echo -e "    ${YELLOW}warning${RESET} $*"; }
+die() {
+  echo -e "${RED}error:${RESET} $*" >&2
+  exit 1
+}
 
 run() {
   if [ "$DRY_RUN" -eq 1 ]; then
@@ -81,24 +91,24 @@ run() {
   fi
 }
 
-group_name() {  # 20-niri-noctalia.txt -> niri-noctalia
+group_name() { # 20-niri-noctalia.txt -> niri-noctalia
   basename "$1" .txt | sed -E 's/^[0-9]+-//'
 }
 
 group_label() {
   case "$1" in
-    base)           echo "Base: shell, CLI, git, pacman maintenance" ;;
-    desktop-gtk)    echo "GTK applications: files, documents, images, disks, network" ;;
-    niri-noctalia)  echo "niri session with the noctalia shell" ;;
-    nvidia)         echo "Prebuilt NVIDIA drivers and PRIME" ;;
-    apps)           echo "Graphical applications" ;;
-    dev-php)        echo "PHP and Laravel (latest stable from the repos)" ;;
-    dev-node)       echo "Node, npm, pnpm" ;;
-    dev-python)     echo "Python with uv" ;;
-    dev-rust)       echo "Rust and cargo" ;;
-    dev-go)         echo "Go" ;;
-    dev-java)       echo "OpenJDK" ;;
-    *)              echo "$1" ;;
+  base) echo "Base: shell, CLI, git, pacman maintenance" ;;
+  desktop-gtk) echo "GTK applications: files, documents, images, disks, network" ;;
+  niri-noctalia) echo "niri session with the noctalia shell" ;;
+  nvidia) echo "Prebuilt NVIDIA drivers and PRIME" ;;
+  apps) echo "Graphical applications" ;;
+  dev-php) echo "PHP and Laravel (latest stable from the repos)" ;;
+  dev-node) echo "Node, npm, pnpm" ;;
+  dev-python) echo "Python with uv" ;;
+  dev-rust) echo "Rust and cargo" ;;
+  dev-go) echo "Go" ;;
+  dev-java) echo "OpenJDK" ;;
+  *) echo "$1" ;;
   esac
 }
 
@@ -131,18 +141,18 @@ has_nvidia_gpu() {
   lspci -nn 2>/dev/null | grep -qiE 'NVIDIA.*(VGA|3D controller|Display controller)'
 }
 
-ask() {  # ask "question" -> 0 if yes (default: no)
+ask() { # ask "question" -> 0 if yes (default: no)
   [ "$ASSUME_YES" -eq 1 ] && return 0
   local reply
   read -rp "    $1 [y/N] " reply </dev/tty || return 1
-  case "${reply,,}" in s|si|y|yes) return 0 ;; *) return 1 ;; esac
+  case "${reply,,}" in s | si | y | yes) return 0 ;; *) return 1 ;; esac
 }
 
-ide_field() {  # ide_field "line" N -> field N (1 key, 2 label, 3 packages)
+ide_field() { # ide_field "line" N -> field N (1 key, 2 label, 3 packages)
   printf '%s' "$1" | cut -d'|' -f"$2"
 }
 
-ide_by_key() {  # prints the IDES line with that key, otherwise fails
+ide_by_key() { # prints the IDES line with that key, otherwise fails
   local line
   for line in "${IDES[@]}"; do
     if [ "$(ide_field "$line" 1)" = "$1" ]; then
@@ -153,7 +163,7 @@ ide_by_key() {  # prints the IDES line with that key, otherwise fails
   return 1
 }
 
-ide_installed() {  # true if all the IDE's packages are already present
+ide_installed() { # true if all the IDE's packages are already present
   local pkgs p
   read -ra pkgs <<<"$(ide_field "$1" 3)"
   for p in "${pkgs[@]}"; do
@@ -169,7 +179,11 @@ select_ide() {
   local picked=() keys=() nums=()
 
   for f in "${selected[@]}"; do
-    case "$(group_name "$f")" in dev-*) has_dev=1; break ;; esac
+    case "$(group_name "$f")" in dev-*)
+      has_dev=1
+      break
+      ;;
+    esac
   done
   [ "$has_dev" -eq 1 ] || return 0
 
@@ -177,7 +191,10 @@ select_ide() {
   # If they are all already installed, there is nothing to choose or install.
   local all_installed=1
   for line in "${IDES[@]}"; do
-    ide_installed "$line" || { all_installed=0; break; }
+    ide_installed "$line" || {
+      all_installed=0
+      break
+    }
   done
   if [ "$all_installed" -eq 1 ]; then
     ok "all IDEs are already installed"
@@ -198,18 +215,24 @@ select_ide() {
       tag=""
       ide_installed "$line" && tag=" (installed)"
       printf '      %d) %-8s %s%s\n' "$n" "$(ide_field "$line" 1)" "$(ide_field "$line" 2)" "$tag"
-      n=$((n+1))
+      n=$((n + 1))
     done
     printf '      0) none\n'
     read -rp "    Choice [enter = 0] " reply </dev/tty || reply=""
     IFS=', ' read -ra nums <<<"$reply"
     for n in "${nums[@]}"; do
       case "$n" in
-        0) picked=(); break ;;
-        ''|*[!0-9]*) warn "invalid choice: $n"; continue ;;
+      0)
+        picked=()
+        break
+        ;;
+      '' | *[!0-9]*)
+        warn "invalid choice: $n"
+        continue
+        ;;
       esac
       if [ "$n" -ge 1 ] && [ "$n" -le "${#IDES[@]}" ]; then
-        picked+=("${IDES[$((n-1))]}")
+        picked+=("${IDES[$((n - 1))]}")
       else
         warn "out of range: $n"
       fi
@@ -230,8 +253,14 @@ select_ide() {
 # Make + name from the DRM connector's EDID (e.g. "ACR XB270HU").
 monitor_edid_label() {
   local edid="$1/edid" out make name model
-  [ -r "$edid" ] || { printf 'unknown'; return; }
-  [ "$(wc -c < "$edid" 2>/dev/null || echo 0)" -ge 128 ] || { printf 'unknown'; return; }
+  [ -r "$edid" ] || {
+    printf 'unknown'
+    return
+  }
+  [ "$(wc -c <"$edid" 2>/dev/null || echo 0)" -ge 128 ] || {
+    printf 'unknown'
+    return
+  }
 
   if command -v edid-decode >/dev/null 2>&1; then
     out=$(edid-decode "$edid" 2>/dev/null) || out=
@@ -274,7 +303,7 @@ PY
   printf 'EDID present'
 }
 
-detect_monitors() {  # prints "CONNECTOR<TAB>make name"
+detect_monitors() { # prints "CONNECTOR<TAB>make name"
   local st dir conn desc
   # Prefer /sys+EDID: it also works outside niri and shows readable make/model
   # (ARZOPA, XB270HU…), not just DP-1 / DP-6.
@@ -285,7 +314,7 @@ detect_monitors() {  # prints "CONNECTOR<TAB>make name"
     conn=$(basename "$dir" | sed -E 's/^card[0-9]+-//')
     desc=$(monitor_edid_label "$dir")
     case "$conn" in
-      eDP-*) desc="$desc (internal panel)" ;;
+    eDP-*) desc="$desc (internal panel)" ;;
     esac
     printf '%s\t%s\n' "$conn" "$desc"
   done
@@ -293,32 +322,39 @@ detect_monitors() {  # prints "CONNECTOR<TAB>make name"
 
 # Already configured primary: the connector in [notification] of the file this
 # script generates. Prints nothing if the file is missing or does not contain it.
-current_primary() {  # current_primary FILE
+current_primary() { # current_primary FILE
   [ -r "$1" ] || return 0
   sed -n '/^\[notification\]/,/^\[/s/^monitors = \[ *"\([^"]*\)".*/\1/p' "$1" | head -1
 }
 
 # Area of a screen, to pick the largest. "cm": physical area from EDID
 # (bytes 21 and 22, in cm); "px": pixel area of the preferred mode. 0 if unknown.
-monitor_area() {  # monitor_area cm|px CONNECTOR
+monitor_area() { # monitor_area cm|px CONNECTOR
   local d dir="" w=0 h=0 mode
   for d in /sys/class/drm/card*-"$2"; do
     [ -e "$d" ] && dir=$d
     break
   done
-  [ -n "$dir" ] || { echo 0; return; }
+  [ -n "$dir" ] || {
+    echo 0
+    return
+  }
   if [ "$1" = cm ]; then
-    if [ -r "$dir/edid" ] && [ "$(wc -c < "$dir/edid")" -ge 128 ]; then
+    if [ -r "$dir/edid" ] && [ "$(wc -c <"$dir/edid")" -ge 128 ]; then
       w=$(od -An -tu1 -j21 -N1 "$dir/edid" | tr -d ' ')
       h=$(od -An -tu1 -j22 -N1 "$dir/edid" | tr -d ' ')
     fi
   else
     mode=$(head -1 "$dir/modes" 2>/dev/null || true)
     case "$mode" in
-      *x*) w=${mode%%x*}; h=${mode#*x}; h=${h%%[!0-9]*} ;;
+    *x*)
+      w=${mode%%x*}
+      h=${mode#*x}
+      h=${h%%[!0-9]*}
+      ;;
     esac
   fi
-  echo $(( ${w:-0} * ${h:-0} ))
+  echo $((${w:-0} * ${h:-0}))
 }
 
 # Index (from 1) of the largest monitor in mons: by physical area if all of
@@ -330,8 +366,11 @@ largest_monitor() {
   done
   for m in "${mons[@]}"; do
     a=$(monitor_area "$kind" "${m%%$'\t'*}")
-    if [ "$a" -gt "$best_area" ]; then best=$i; best_area=$a; fi
-    i=$((i+1))
+    if [ "$a" -gt "$best_area" ]; then
+      best=$i
+      best_area=$a
+    fi
+    i=$((i + 1))
   done
   echo "$best"
 }
@@ -351,7 +390,7 @@ configure_monitors() {
   if [ -n "$current" ]; then
     for m in "${mons[@]}"; do
       [ "${m%%$'\t'*}" = "$current" ] && default=$i
-      i=$((i+1))
+      i=$((i + 1))
     done
     if [ "$default" -gt 0 ]; then
       from_current=1
@@ -369,7 +408,7 @@ configure_monitors() {
       if [ "$from_current" -eq 1 ]; then note=" (current primary)"; else note=" (the largest)"; fi
     fi
     printf '      %d) %-12s %s%s\n' "$i" "${m%%$'\t'*}" "${m#*$'\t'}" "$note"
-    i=$((i+1))
+    i=$((i + 1))
   done
 
   local choice=$default
@@ -378,12 +417,18 @@ configure_monitors() {
     [ -n "$choice" ] || choice=$default
   fi
   case "$choice" in
-    ''|*[!0-9]*) warn "invalid choice, using $default"; choice=$default ;;
+  '' | *[!0-9]*)
+    warn "invalid choice, using $default"
+    choice=$default
+    ;;
   esac
-  [ "$choice" -ge 1 ] && [ "$choice" -le ${#mons[@]} ] || { warn "out of range, using $default"; choice=$default; }
+  [ "$choice" -ge 1 ] && [ "$choice" -le ${#mons[@]} ] || {
+    warn "out of range, using $default"
+    choice=$default
+  }
 
   local primary
-  primary="${mons[$((choice-1))]%%$'\t'*}"
+  primary="${mons[$((choice - 1))]%%$'\t'*}"
   ok "main: $primary (fixed bar; auto-hide on the others)"
 
   if [ "$DRY_RUN" -eq 1 ]; then
@@ -421,12 +466,12 @@ configure_monitors() {
       echo "auto_hide = true"
       echo "reserve_space = false"
     done
-  } > "$target"
+  } >"$target"
   ok "wrote $target"
 
   if command -v noctalia >/dev/null 2>&1; then
-    noctalia config validate >/dev/null 2>&1 && ok "noctalia configuration valid" \
-      || warn "noctalia reports problems: check with 'noctalia config validate'"
+    noctalia config validate >/dev/null 2>&1 && ok "noctalia configuration valid" ||
+      warn "noctalia reports problems: check with 'noctalia config validate'"
   fi
 }
 
@@ -442,7 +487,7 @@ configure_user_settings() {
   if [ "$DRY_RUN" -eq 1 ]; then
     return
   fi
-  cat > "$target" <<EOF2
+  cat >"$target" <<EOF2
 # Personal settings of this user/machine. Not in the dotfiles: the paths
 # depend on the home. See 91-user.local.toml.example for what else can go here.
 
@@ -485,8 +530,14 @@ install_qogir() {
 configure_php_extensions() {
   local src="$REPO_DIR/scripts/php-conf.d"
   local dst=/etc/php/conf.d
-  command -v php >/dev/null || { info "php not installed, skipping"; return; }
-  [ -d "$src" ] || { warn "$src missing, skipping"; return; }
+  command -v php >/dev/null || {
+    info "php not installed, skipping"
+    return
+  }
+  [ -d "$src" ] || {
+    warn "$src missing, skipping"
+    return
+  }
   # The extensions Arch builds into the php package do not switch themselves
   # on: the package ships the module but not the file that loads it. Without a
   # line in conf.d they stay off, and a fresh machine would install the whole
@@ -509,7 +560,10 @@ configure_php_extensions() {
 configure_tidal() {
   local src="$REPO_DIR/scripts/tidal-hifi/config.json"
   local dst="$HOME/.config/tidal-hifi/config.json"
-  [ -f "$src" ] || { warn "$src missing, skipping"; return; }
+  [ -f "$src" ] || {
+    warn "$src missing, skipping"
+    return
+  }
   # These settings cannot be stowed: tidal-hifi saves through electron-store,
   # which writes a temporary file and renames it over the target, and a rename
   # replaces a symlink with a real file. The link would break at the first
@@ -526,7 +580,10 @@ configure_tidal() {
 configure_corne_usb_rescan() {
   local dir="$REPO_DIR/scripts/corne-usb-rescan"
   local xhci=0000:00:14.0
-  [ -d "$dir" ] || { warn "$dir missing, skipping"; return; }
+  [ -d "$dir" ] || {
+    warn "$dir missing, skipping"
+    return
+  }
   # Only on the machine that has that controller: elsewhere the service would
   # be dead weight. See the README next to the script for the why.
   if [ ! -e "/sys/bus/pci/devices/$xhci" ]; then
@@ -551,12 +608,15 @@ configure_corne_usb_rescan() {
 configure_hdmi_surround() {
   local dir="$REPO_DIR/scripts/zenbook-hdmi-surround"
   local wp="$HOME/.config/wireplumber/wireplumber.conf.d/51-pioneer-surround.conf"
-  [ -d "$dir" ] || { warn "$dir missing, skipping"; return; }
+  [ -d "$dir" ] || {
+    warn "$dir missing, skipping"
+    return
+  }
   # Only on the ZenBook: the IPC4 switch is about its SOF topology, and the
   # 5.1 rule about the amplifier it gets plugged into. See the README.
   case "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" in
-    *UX482EGR*) ;;
-    *) return ;;
+  *UX482EGR*) ;;
+  *) return ;;
   esac
   if cmp -s "$dir/sof-ipc4.conf" /etc/modprobe.d/sof-ipc4.conf; then
     ok "SOF already on IPC4"
@@ -590,7 +650,10 @@ configure_gtk_interface() {
   # is missing, fall back to Adwaita rather than naming a theme that is not
   # there, which would leave the applications with no icons at all.
   local icons=Qogir-Dark cursors=Qogir
-  [ -d /usr/share/icons/Qogir-Dark ] || { icons=Adwaita; warn "Qogir missing (eos-qogir-icons), icons stay on Adwaita"; }
+  [ -d /usr/share/icons/Qogir-Dark ] || {
+    icons=Adwaita
+    warn "Qogir missing (eos-qogir-icons), icons stay on Adwaita"
+  }
   [ -d /usr/share/icons/Qogir ] || cursors=Adwaita
   info "dark theme, fonts and icons for the GTK applications"
   run gsettings set "$schema" color-scheme prefer-dark
@@ -655,7 +718,10 @@ configure_greetd_keyring() {
     warn "pam_gnome_keyring.so missing (install gnome-keyring), skipping keyring unlock"
     return
   fi
-  grep -q pam_gnome_keyring "$pam" && { info "greetd already unlocks the keyring"; return; }
+  grep -q pam_gnome_keyring "$pam" && {
+    info "greetd already unlocks the keyring"
+    return
+  }
   info "unlocking the gnome-keyring at login (greetd PAM)"
   run sudo cp -n "$pam" "$pam.bak-setup"
   run sudo sed -i '/^auth .*include.*system-local-login/a auth       optional     pam_gnome_keyring.so' "$pam"
@@ -671,7 +737,10 @@ configure_greetd_keyring() {
 configure_faillock() {
   local conf=/etc/security/faillock.conf
   [ -f "$conf" ] || return
-  grep -qE '^deny\s*=\s*0\s*$' "$conf" && { info "faillock lockout already disabled"; return; }
+  grep -qE '^deny\s*=\s*0\s*$' "$conf" && {
+    info "faillock lockout already disabled"
+    return
+  }
   info "disabling the faillock lockout (deny = 0)"
   run sudo cp -n "$conf" "$conf.bak-setup"
   run sudo sed -i -E 's/^#?\s*deny\s*=.*/deny = 0/' "$conf"
@@ -682,8 +751,14 @@ configure_faillock() {
 # app in the session) when RAM and swap ran out.
 configure_earlyoom() {
   local conf=/etc/default/earlyoom
-  command -v earlyoom >/dev/null || { info "earlyoom not installed, skipping"; return; }
-  grep -q noctalia "$conf" 2>/dev/null && { info "earlyoom already configured"; return; }
+  command -v earlyoom >/dev/null || {
+    info "earlyoom not installed, skipping"
+    return
+  }
+  grep -q noctalia "$conf" 2>/dev/null && {
+    info "earlyoom already configured"
+    return
+  }
   info "configuring earlyoom (protect niri/noctalia, prefer php/electron)"
   [ -f "$conf" ] && run sudo cp -n "$conf" "$conf.bak-setup"
   if [ "$DRY_RUN" -eq 1 ]; then
@@ -717,7 +792,10 @@ configure_login_manager() {
     fi
     info "$current is the current login manager; greetd would replace it at the next boot"
     info "if greetd fails to start there is no graphical login: keep a TTY (Ctrl+Alt+F3) available"
-    ask "Switch the login manager from $current to greetd?" || { warn "login manager left as it is"; return; }
+    ask "Switch the login manager from $current to greetd?" || {
+      warn "login manager left as it is"
+      return
+    }
   fi
 
   info "pointing greetd at noctalia-greeter-session"
@@ -729,8 +807,8 @@ configure_login_manager() {
     if [ "$DRY_RUN" -eq 1 ]; then
       echo "  [dry-run] write $conf"
     else
-      printf '[terminal]\nvt = 1\n\n[default_session]\ncommand = "%s"\nuser = "greeter"\n' "$session" \
-        | sudo tee "$conf" >/dev/null
+      printf '[terminal]\nvt = 1\n\n[default_session]\ncommand = "%s"\nuser = "greeter"\n' "$session" |
+        sudo tee "$conf" >/dev/null
     fi
   else
     # only the command line of [default_session]: the rest stays untouched
@@ -752,13 +830,17 @@ configure_login_manager() {
 # Packages preinstalled by EndeavourOS that are not needed under niri. Listed
 # in scripts/remove.txt; here only those actually present are removed.
 remove_packages() {
-  [ -f "$REMOVE_LIST" ] || { info "no removal list"; return; }
+  [ -f "$REMOVE_LIST" ] || {
+    info "no removal list"
+    return
+  }
   local to_remove=()
   local pkg
   local dm
   dm=$(current_display_manager)
   while IFS= read -r pkg; do
-    pacman -Qq "$pkg" >/dev/null 2>&1 || continue
+    # exact name only: a package that merely provides $pkg must not be removed
+    [ "$(pacman -Qq "$pkg" 2>/dev/null)" = "$pkg" ] || continue
     # never remove the display manager still in use: without a replacement
     # there would be no graphical login at the next boot
     if [ -n "$dm" ] && [ "$pkg" = "$dm" ]; then
@@ -843,7 +925,10 @@ configure_firefox_theme() {
 
 setup_shell() {
   local zsh=/usr/bin/zsh
-  [ -x "$zsh" ] || { warn "zsh not installed, skipping"; return; }
+  [ -x "$zsh" ] || {
+    warn "zsh not installed, skipping"
+    return
+  }
   if [ "$(getent passwd "$USER" | cut -d: -f7)" = "$zsh" ]; then
     ok "zsh is already the default shell"
     return
@@ -859,24 +944,32 @@ usage() {
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --yes|-y)     ASSUME_YES=1 ;;
-    --dry-run|-n) DRY_RUN=1 ;;
-    --no-stow)    DO_STOW=0 ;;
-    --no-services) DO_SERVICES=0 ;;
-    --only)       ONLY="${2:-}"; shift ;;
-    --ide)        IDE_CHOICE="${2:-}"; shift ;;
-    --list)
-      for f in "$PKG_DIR"/*.txt; do
-        g=$(group_name "$f")
-        printf '  %-16s %s — %s\n' "$g" "$(group_label "$g")" "$(pkg_summary "$f")"
-      done
-      printf '\n  IDE (chosen with the dev-* groups, or with --ide):\n'
-      for line in "${IDES[@]}"; do
-        printf '  %-16s %s — %s\n' "$(ide_field "$line" 1)" "$(ide_field "$line" 2)" "$(ide_field "$line" 3)"
-      done
-      exit 0 ;;
-    --help|-h)    usage ;;
-    *)            die "unknown option: $1 (--help for usage)" ;;
+  --yes | -y) ASSUME_YES=1 ;;
+  --dry-run | -n) DRY_RUN=1 ;;
+  --no-stow) DO_STOW=0 ;;
+  --no-services) DO_SERVICES=0 ;;
+  --only)
+    ONLY="${2:-}"
+    shift
+    ;;
+  --ide)
+    IDE_CHOICE="${2:-}"
+    shift
+    ;;
+  --list)
+    for f in "$PKG_DIR"/*.txt; do
+      g=$(group_name "$f")
+      printf '  %-16s %s — %s\n' "$g" "$(group_label "$g")" "$(pkg_summary "$f")"
+    done
+    printf '\n  IDE (chosen with the dev-* groups, or with --ide):\n'
+    for line in "${IDES[@]}"; do
+      printf '  %-16s %s — %s\n' "$(ide_field "$line" 1)" "$(ide_field "$line" 2)" "$(ide_field "$line" 3)"
+    done
+    exit 0
+    ;;
+  --no-update) DO_UPDATE=0 ;;
+  --help | -h) usage ;;
+  *) die "unknown option: $1 (--help for usage)" ;;
   esac
   shift
 done
@@ -907,6 +1000,17 @@ else
   run bash -c "cd '$tmp/paru-bin' && makepkg -si --noconfirm"
   run rm -rf "$tmp"
   HELPER=paru
+fi
+
+# Full upgrade (repos + AUR, through the helper) before installing anything:
+# installing on a stale database risks 404s from the mirrors and a partial
+# upgrade (new packages linked against libraries the system does not have yet).
+if [ "$DO_UPDATE" -eq 1 ]; then
+  section "System update"
+  run "$HELPER" -Syu --noconfirm
+else
+  section "System update"
+  warn "skipped (--no-update): packages are installed on the current database"
 fi
 
 section "Packages"
@@ -1015,7 +1119,7 @@ if [ "$DO_STOW" -eq 1 ]; then
   if [ ! -f "$mon" ]; then
     info "creating an empty monitor.kdl (nwg-displays will fill it)"
     if [ "$DRY_RUN" -eq 0 ]; then
-      printf '%s\n' "// Layout written by nwg-displays. Empty: niri auto-places the outputs." > "$mon"
+      printf '%s\n' "// Layout written by nwg-displays. Empty: niri auto-places the outputs." >"$mon"
       stow --restow niri >/dev/null 2>&1 || true
     fi
   fi
@@ -1026,7 +1130,7 @@ if [ "$DO_STOW" -eq 1 ]; then
   if [ ! -f "$loc" ]; then
     info "creating an empty outputs.local.kdl"
     if [ "$DRY_RUN" -eq 0 ]; then
-      printf '%s\n' "// Hand-written monitor tweaks of this machine. See outputs.local.kdl.example." > "$loc"
+      printf '%s\n' "// Hand-written monitor tweaks of this machine. See outputs.local.kdl.example." >"$loc"
       stow --restow niri >/dev/null 2>&1 || true
     fi
   fi
