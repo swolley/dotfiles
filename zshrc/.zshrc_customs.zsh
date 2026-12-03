@@ -124,6 +124,79 @@ dot-update() {
   git -C "${DOTFILES_FOLDER}" pull --rebase
 }
 
+# ngensite / ngdissite <site>...: enable or disable nginx sites, like Apache's
+# a2ensite / a2dissite. The .conf suffix is optional (nginx.conf only includes
+# sites-enabled/*.conf). The configuration is tested before reloading.
+NGINX_DIR="${NGINX_DIR:-/etc/nginx}"
+
+_ng_reload() {
+	sudo nginx -t || return 1
+	if systemctl is-active --quiet nginx; then
+		sudo systemctl reload nginx && echo "✔ nginx reloaded"
+	else
+		echo "nginx is not running: nothing to reload"
+	fi
+}
+
+ngensite() {
+	(( $# )) || { echo "usage: ngensite <site>..."; return 1; }
+	local site name src dst rc=0
+	local -a added
+	for site in "$@"; do
+		name="${site%.conf}.conf"
+		src="$NGINX_DIR/sites-available/$name"
+		dst="$NGINX_DIR/sites-enabled/$name"
+		if [[ ! -f "$src" ]]; then
+			echo "❌ no such site: $src"; rc=1
+		elif [[ -e "$dst" || -L "$dst" ]]; then
+			echo "$name is already enabled"
+		elif sudo ln -s "$src" "$dst"; then
+			added+=("$dst"); echo "enabled $name"
+		else
+			rc=1
+		fi
+	done
+	(( $#added )) || return $rc
+	if ! _ng_reload; then
+		# do not leave behind a link that would stop nginx at the next restart
+		sudo rm -- "${added[@]}"
+		echo "❌ configuration test or reload failed: the new links were removed"
+		return 1
+	fi
+	return $rc
+}
+
+ngdissite() {
+	(( $# )) || { echo "usage: ngdissite <site>..."; return 1; }
+	local site name dst rc=0 changed=0
+	for site in "$@"; do
+		name="${site%.conf}.conf"
+		dst="$NGINX_DIR/sites-enabled/$name"
+		if [[ -L "$dst" ]]; then
+			if sudo rm -- "$dst"; then changed=1; echo "disabled $name"; else rc=1; fi
+		elif [[ -e "$dst" ]]; then
+			echo "❌ $dst is a real file, not a link: not removing it"; rc=1
+		else
+			echo "$name is not enabled"
+		fi
+	done
+	(( changed )) || return $rc
+	_ng_reload || return 1
+	return $rc
+}
+
+# Tab completion: sites not yet enabled for ngensite, enabled ones for ngdissite.
+_ngensite() {
+	local -a sites enabled
+	sites=("$NGINX_DIR"/sites-available/*.conf(N:t:r))
+	enabled=("$NGINX_DIR"/sites-enabled/*.conf(N:t:r))
+	compadd -- ${sites:|enabled}
+}
+_ngdissite() {
+	compadd -- "$NGINX_DIR"/sites-enabled/*.conf(N:t:r)
+}
+(( $+functions[compdef] )) && compdef _ngensite ngensite && compdef _ngdissite ngdissite
+
 # Personal helper for the author's project folders (the `html` command, its
 # HTML_BASE_PATH logic and its completion). Kept here temporarily; the final
 # decision (move it to a local file or drop it) is deferred.
