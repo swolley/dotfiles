@@ -552,6 +552,36 @@ install_qogir() {
   run "$HELPER" -S --needed --noconfirm "$pkg"
 }
 
+# nginx: Arch ships no sites-available/sites-enabled. Create the Debian-like
+# layout that ngensite/ngdissite (zshrc) work on. The sites themselves are per
+# machine and stay out of the repo.
+configure_nginx() {
+  local conf=${1:-/etc/nginx/nginx.conf}
+  local dir=${conf%/*} line
+  [ -f "$conf" ] || {
+    info "nginx not installed, skipping"
+    return
+  }
+  if [ ! -d "$dir/sites-available" ] || [ ! -d "$dir/sites-enabled" ]; then
+    info "creating sites-available and sites-enabled"
+    run sudo mkdir -p "$dir/sites-available" "$dir/sites-enabled"
+  fi
+  grep -qE '^[[:space:]]*include[[:space:]]+([^;#]*/)?sites-enabled/' "$conf" && {
+    info "nginx already includes sites-enabled"
+    return
+  }
+  # last closing brace at column 0 = end of the http block in the stock file
+  line=$(grep -n '^}' "$conf" | tail -1 | cut -d: -f1)
+  [ -n "$line" ] || {
+    warn "cannot find the http block in $conf: add 'include sites-enabled/*.conf;' by hand"
+    return
+  }
+  info "adding the sites-enabled include to $conf"
+  run sudo cp -n "$conf" "$conf.bak-setup"
+  run sudo sed -i "${line}i\\    include sites-enabled/*.conf;" "$conf"
+  [ "$DRY_RUN" -eq 1 ] || sudo nginx -t || warn "nginx -t fails: compare with $conf.bak-setup"
+}
+
 configure_php_extensions() {
   local src="$REPO_DIR/scripts/php-conf.d"
   local dst=/etc/php/conf.d
@@ -1230,6 +1260,9 @@ configure_turtle
 
 section "PHP extensions"
 configure_php_extensions
+
+section "Nginx"
+configure_nginx
 
 section "Tidal"
 configure_tidal

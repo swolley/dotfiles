@@ -18,3 +18,5 @@ php-oci8
 php-pcov
 xdebug
 composer
+# web server; setup-machine.sh adds the sites-available/sites-enabled layout
+nginx
