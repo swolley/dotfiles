@@ -59,6 +59,9 @@ eos-update() {
 
 alias ports='netstat -tulanp'
 
+# Arch's vi (ex-vi-compat) is "vim -C": arrow keys type letters in insert mode.
+command -v nvim >/dev/null 2>&1 && alias vi=nvim
+
 alias art="php artisan"
 
 # alias ff="fzf --preview 'bat --color=always --style=numbers --line-range=:500 {}'"
