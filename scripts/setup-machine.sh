@@ -1145,6 +1145,12 @@ if [ "$DO_STOW" -eq 1 ]; then
       info "Cursor not installed: skipping stow cursor"
       continue
     fi
+    # noctalia writes its bat theme into ~/.config/bat/themes. With that
+    # directory already there stow links only the config file; otherwise it
+    # links the whole folder and the generated theme lands inside the repo.
+    if [ "$p" = bat ]; then
+      run mkdir -p "$HOME/.config/bat/themes"
+    fi
     info "stow $p"
     # set -e would stop the whole script: a conflict on one package must not
     # cancel the following stows nor the later sections (shell, monitors…).
