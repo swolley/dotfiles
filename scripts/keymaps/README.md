@@ -7,6 +7,13 @@ software that flashes them:
   exported from Vial: layers, tap dances, combos, key overrides, macros and the
   QMK settings Vial exposes.
 
+- `lily58.vil` — Lily58 Pro (`04d8:eb2d`, serial `vial:f64c2b3c`, RP2040),
+  firmware built from vial-qmk (`lily58/rev1:vial`, `CONVERT_TO=rp2040_ce`,
+  `MASTER_LEFT`, USB on the left half). Layers ported from the Corne:
+  the 6 columns per half map one to one, the Corne's extra inner column is
+  reduced to the Lily's one key per half (`[` and `]`), `(` and `)` sit on the
+  outer thumb keys.
+
 These are backups, not configuration files anything reads. A layout lives in
 the keyboard's own memory and the flashing tool writes it there over USB;
 nothing on this machine loads these files at login or at boot. They are here so
