@@ -274,6 +274,10 @@ Shared `config.kdl` must not hardcode one machine's layout. Two ignored files ho
   `nwg-displays` (or by hand). `setup-machine.sh` creates it empty.
 - `niri/.config/niri/outputs.local.kdl`: hand-written tweaks that `nwg-displays`
   cannot write (such as `focus-at-startup`). See `outputs.local.kdl.example`.
+- `niri/.config/niri/focus.local.kdl`: written by `focus-auto.sh` (started with the
+  session). It turns `focus-follows-mouse` on while the trackpad is the only
+  pointing device and off when a USB or Bluetooth mouse is connected, live on
+  plug and unplug. `setup-machine.sh` creates it empty.
 
 Find the output names with `niri msg outputs`. niri accepts the connector (`DP-1`) or
 the `"Make Model Serial"` string, which survives a change of port.

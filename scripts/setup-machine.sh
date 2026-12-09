@@ -1217,6 +1217,17 @@ if [ "$DO_STOW" -eq 1 ]; then
     fi
   fi
 
+  # config.kdl includes focus.local.kdl too: focus-auto.sh (started by niri)
+  # rewrites it when a mouse is plugged or unplugged. Same story, empty file.
+  foc="$REPO_DIR/niri/.config/niri/focus.local.kdl"
+  if [ ! -f "$foc" ]; then
+    info "creating an empty focus.local.kdl"
+    if [ "$DRY_RUN" -eq 0 ]; then
+      printf '%s\n' "// Written by focus-auto.sh: focus-follows-mouse without an external mouse." >"$foc"
+      stow --restow niri >/dev/null 2>&1 || true
+    fi
+  fi
+
   # qt6ct wants an absolute path to the color file and expands neither ~ nor
   # $HOME: the one in the repo is written for this machine. Realign it to the
   # home of whoever is running, so the Qt apps are not left without a palette.

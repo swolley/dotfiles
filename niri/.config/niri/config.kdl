@@ -25,6 +25,9 @@ spawn-at-startup "xwayland-satellite"
 // Trims spaces and newlines at the edges of copied text.
 spawn-sh-at-startup "$HOME/.config/niri/clipboard-trim.sh"
 
+// focus-follows-mouse only while the trackpad is the sole pointing device.
+spawn-sh-at-startup "$HOME/.config/niri/focus-auto.sh"
+
 // Shell UI (bar/dock/launcher/notifiche/lock).
 // The script starts noctalia and, if it dies, opens a kitty with the last log
 // lines and writes to the journal. It does NOT use notify-send: in v5 the
@@ -82,11 +85,12 @@ input {
     trackpoint {
     }
 
-    // Focus changes only on click. With focus-follows-mouse the strip scrolls
-    // by itself when the pointer touches the edge or crosses to another
-    // monitor, and it gets tiring after a while. niri has no delay, only
-    // max-scroll-amount. To try it again: uncomment.
-    // focus-follows-mouse max-scroll-amount="0%"
+    // Focus changes only on click, except when the trackpad is the only
+    // pointing device: focus-follows-mouse then comes from focus.local.kdl,
+    // which focus-auto.sh rewrites on every mouse plug and unplug. (With a
+    // mouse the strip scrolls by itself when the pointer touches the edge or
+    // crosses to another monitor, and it gets tiring; max-scroll-amount="0%"
+    // limits that.)
 }
 
 gestures {
@@ -579,3 +583,6 @@ binds {
 
 
 include "noctalia.kdl"
+
+// focus-follows-mouse, on only without an external mouse (see focus-auto.sh).
+include "focus.local.kdl"

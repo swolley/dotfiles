@@ -29,6 +29,10 @@ noctalia/.config/noctalia/91-user.local.toml
 # outputs.local.kdl.example; setup-machine.sh creates an empty one.
 niri/.config/niri/outputs.local.kdl
 
+# focus-follows-mouse switch, rewritten by focus-auto.sh on every mouse plug
+# and unplug: it changes at runtime, so it does not belong in the repo.
+niri/.config/niri/focus.local.kdl
+
 # Backups left next to config.kdl when it gets rewritten, same story as the
 # noctalia ones: a committed copy would block the stow of the whole package.
 niri/.config/niri/*.bak-*
