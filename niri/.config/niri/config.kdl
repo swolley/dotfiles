@@ -292,6 +292,15 @@ window-rule {
     default-window-height { fixed 640; }
 }
 
+// Obsidian settings and plugin windows: popups instead of columns. The
+// main vault window stays tiled. Titles are "<section> - <vault> - Obsidian".
+window-rule {
+    match app-id="^md.obsidian.Obsidian$" title="^(Impostazioni|Plugin di terze parti)"
+    open-floating true
+    default-column-width { fixed 1100; }
+    default-window-height { fixed 800; }
+}
+
 debug {
     // Allows notification actions and window activation from Noctalia.
     honor-xdg-activation-with-invalid-serial
