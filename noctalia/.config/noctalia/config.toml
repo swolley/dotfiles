@@ -23,7 +23,8 @@ end = [
     "brightness",
     "battery",
     "control-center",
-    "session"
+    "session",
+    "mirror"
 ]
 font_scale = 0.84999998845160007
 font_weight = 400
@@ -49,9 +50,7 @@ widget_order = []
     [desktop_widgets.widget]
 
 [dock]
-# pinned icons live in the local state: they depend on what is
-# installed on this machine
-enabled = false
+enabled = true
 reserve_space = false
 show_dots = true
 smart_auto_hide = true
@@ -109,7 +108,7 @@ aur_helper = "paru"
 # niri/terminal.sh script, which depends on the home.
 auto_check_hours = 1
 check_arch_news = false
-flatpak_enabled = false
+flatpak_enabled = true
 show_activity_graph = false
 show_changelog_after_update = false
 show_download_size = false
@@ -381,7 +380,6 @@ glyph = "rocket"
 type = "yuuto/arch-updater:widget"
 
 hide_on_empty = true
-
 config_badge = false
 
 [calendar]
@@ -467,3 +465,6 @@ auto_sync = true
 
 [widget.tray]
 match_adjacent_spacing = true
+
+[widget.mirror]
+type = "elijaharch/wl-screen-mirror:mirror"
