@@ -24,6 +24,8 @@ gnome-menus
 gnome-nettool
 gnome-power-manager
 gnome-screenshot
+# the system monitor is mission-center (see 40-apps.txt)
+gnome-system-monitor
 # its Nautilus entry "Open in Terminal" duplicates ours (kitty + tmux)
 gnome-terminal
 gnome-tweaks
