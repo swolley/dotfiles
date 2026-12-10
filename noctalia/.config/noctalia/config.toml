@@ -326,7 +326,7 @@ scale = 0.85
 # written by hand, because without filter_order noctalia makes one up and
 # "tutte", which always matches, ended up ahead of the others and cancelled
 # them. The two specific ones go first, the catch-all last.
-filter_order = [ "claude", "laravel-mix", "tutte" ]
+filter_order = [ "claude", "tidal", "laravel-mix", "tutte" ]
 
 [audio]
 enable_screenshot_sounds = false
@@ -434,6 +434,12 @@ enable_charging_animation = false
 
 [notification.filter.claude]
 match = "claude"
+save_history = false
+override_duration = 3000
+
+# Tidal's track changes: toast only, nothing kept in the history.
+[notification.filter.tidal]
+match = "tidal"
 save_history = false
 override_duration = 3000
 
