@@ -1,0 +1,11 @@
+[Unit]
+Description=Write the Trash launcher with the empty or full icon
+# Emptying or trashing many files fires the path unit in bursts.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/noctalia/trash-launcher.sh
+
+[Install]
+WantedBy=default.target
