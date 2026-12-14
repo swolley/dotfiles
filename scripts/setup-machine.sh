@@ -501,9 +501,26 @@ configure_monitors() {
   fi
 }
 
+# Screenshots in a subfolder of the pictures folder, whose name follows the
+# system language (Pictures, Immagini...): asked to XDG, never written by hand.
+add_screenshot_dir() { # add_screenshot_dir FILE
+  grep -q '^\[shell\.screenshot\]' "$1" && return
+  local pictures
+  pictures=$(xdg-user-dir PICTURES 2>/dev/null) || pictures="$HOME/Pictures"
+  info "screenshots go to $pictures/Screenshots"
+  if [ "$DRY_RUN" -eq 1 ]; then
+    return
+  fi
+  printf '\n[shell.screenshot]\ndirectory = "%s/Screenshots"\n' "$pictures" >>"$1"
+}
+
+# Personal noctalia settings that hold absolute paths (the single terminal for
+# the updates widget, optionally avatar and wallpaper): they depend on the home
+# of whoever runs this, so they live in a local file outside the repo.
 configure_user_settings() {
   local target="$HOME/.config/noctalia/91-user.local.toml"
   if [ -e "$target" ]; then
+    add_screenshot_dir "$target"
     return
   fi
   info "creating $target"
@@ -517,6 +534,7 @@ configure_user_settings() {
 [plugin_settings."yuuto/arch-updater"]
 terminal = "$HOME/.config/niri/terminal.sh run"
 EOF2
+  add_screenshot_dir "$target"
 }
 
 configure_nautilus_terminal() {

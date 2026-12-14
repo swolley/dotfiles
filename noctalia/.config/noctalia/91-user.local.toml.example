@@ -17,3 +17,8 @@ terminal = "/home/YOUR_USER/.config/niri/terminal.sh run"
 # [theme.templates.user.obsidian]
 # input_path = "$XDG_CONFIG_HOME/noctalia/templates/obsidian.css"
 # output_path = "/path/to/vault/.obsidian/snippets/noctalia.css"
+
+# Screenshot folder (setup-machine.sh writes it, resolving the localized
+# pictures folder).
+# [shell.screenshot]
+# directory = "/home/YOUR_USER/Pictures/Screenshots"
