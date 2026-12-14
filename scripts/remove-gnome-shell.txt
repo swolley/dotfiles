@@ -1,0 +1,13 @@
+# The GNOME shell and its login screen, removed by setup-machine.sh only after
+# a question of its own (never with --yes). The session is niri, login is greetd
+# with noctalia-greeter. The GNOME apps in use (nautilus, loupe, papers, ...)
+# stay: they depend on the libraries, not on the shell.
+gnome-shell
+gdm
+
+# these only live inside gnome-shell
+gnome-shell-extensions
+gnome-shell-extension-arch-update
+gnome-shell-extension-dash-to-dock
+gnome-shell-extension-gsconnect
+gnome-browser-connector

@@ -33,6 +33,7 @@ RESET="\033[0m"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PKG_DIR="$REPO_DIR/scripts/packages"
 REMOVE_LIST="$REPO_DIR/scripts/remove.txt"
+REMOVE_SHELL_LIST="$REPO_DIR/scripts/remove-gnome-shell.txt"
 
 ASSUME_YES=0
 DRY_RUN=0
@@ -500,9 +501,6 @@ configure_monitors() {
   fi
 }
 
-# Personal noctalia settings that hold absolute paths (the single terminal for
-# the updates widget, optionally avatar and wallpaper): they depend on the home
-# of whoever runs this, so they live in a local file outside the repo.
 configure_user_settings() {
   local target="$HOME/.config/noctalia/91-user.local.toml"
   if [ -e "$target" ]; then
@@ -900,22 +898,9 @@ remove_packages() {
   }
   local to_remove=()
   local pkg
-  local dm
-  dm=$(current_display_manager)
   while IFS= read -r pkg; do
     # exact name only: a package that merely provides $pkg must not be removed
     [ "$(pacman -Qq "$pkg" 2>/dev/null)" = "$pkg" ] || continue
-    # never remove the display manager still in use: without a replacement
-    # there would be no graphical login at the next boot
-    if [ -n "$dm" ] && [ "$pkg" = "$dm" ]; then
-      warn "keeping $pkg: it is still the login manager (switch to greetd first)"
-      continue
-    fi
-    # gdm needs gnome-shell: removing it alone would abort the whole transaction
-    if [ "$dm" = gdm ] && [ "$pkg" = gnome-shell ]; then
-      warn "keeping gnome-shell: gdm still depends on it"
-      continue
-    fi
     to_remove+=("$pkg")
   done < <(packages_of "$REMOVE_LIST")
 
@@ -931,6 +916,35 @@ remove_packages() {
   fi
   # -Rns also removes dependencies left orphaned. --noconfirm only because
   # we already asked the question ourselves above.
+  run sudo pacman -Rns --noconfirm "${to_remove[@]}"
+}
+
+# The GNOME shell and login screen get a question of their own, asked only
+# while they are still installed. The GNOME apps are not part of it.
+remove_gnome_shell() {
+  [ -f "$REMOVE_SHELL_LIST" ] || return 0
+  local to_remove=()
+  local pkg
+  while IFS= read -r pkg; do
+    [ "$(pacman -Qq "$pkg" 2>/dev/null)" = "$pkg" ] || continue
+    to_remove+=("$pkg")
+  done < <(packages_of "$REMOVE_SHELL_LIST")
+
+  [ ${#to_remove[@]} -gt 0 ] || return 0
+
+  # never remove the display manager still in use: without a replacement there
+  # would be no graphical login at the next boot. gdm needs gnome-shell.
+  if [ "$(current_display_manager)" = gdm ]; then
+    warn "keeping the GNOME shell: gdm is still the login manager (switch to greetd first)"
+    return
+  fi
+
+  info "GNOME shell still installed: ${to_remove[*]}"
+  # --yes does not cover this one: dropping a whole desktop is never implicit
+  if [ "$ASSUME_YES" -eq 1 ] || ! ask "Remove the GNOME shell too?"; then
+    warn "keeping the GNOME shell"
+    return
+  fi
   run sudo pacman -Rns --noconfirm "${to_remove[@]}"
 }
 
@@ -1297,6 +1311,7 @@ configure_faillock
 
 section "Cleanup"
 remove_packages
+remove_gnome_shell
 
 section "Wifi"
 configure_wifi_powersave

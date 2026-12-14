@@ -136,10 +136,11 @@ line. Languages have no pinned versions: the repos always carry the latest
 stable. To add software, edit the file of the right group.
 
 The opposite exists too: `scripts/remove.txt` lists what EndeavourOS
-preinstalls and what is not needed here (the GNOME session beyond the minimal
-fallback, its welcome tools, Xorg). The "Cleanup" phase reads it and removes
-only the packages that are actually present, with `pacman -Rns`, asking for
-confirmation first.
+preinstalls and what is not needed here (GNOME extras, the welcome tools,
+Xorg). The "Cleanup" phase reads it and removes only the packages that are
+actually present, with `pacman -Rns`, asking for confirmation first. The GNOME
+shell and gdm are in `scripts/remove-gnome-shell.txt`: while they are still
+installed they get a question of their own, and `--yes` never removes them.
 
 The IDE is not in any list: if you select a `dev-*` group, the script asks
 which one to install (none, one or several). `--ide code,cursor` skips the

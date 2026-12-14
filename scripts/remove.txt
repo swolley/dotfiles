@@ -9,14 +9,13 @@
 # Dependencies pulled in by these packages should not be listed: -Rns
 # removes them on its own if nothing else uses them.
 
-# --- GNOME: the minimal fallback session stays (gnome-shell, gdm and the apps
-# you actually use), the surrounding extras go
+# --- GNOME: the extras around the desktop go, the apps you actually use stay.
+# The shell itself and gdm are in remove-gnome-shell.txt, asked separately
 alacarte
 dconf-editor
 epiphany
 evince
 extension-manager
-gnome-browser-connector
 gnome-clocks
 gnome-console
 gnome-control-center
@@ -29,11 +28,6 @@ gnome-system-monitor
 # its Nautilus entry "Open in Terminal" duplicates ours (kitty + tmux)
 gnome-terminal
 gnome-tweaks
-# extensions only live inside gnome-shell: they do not run under niri
-gnome-shell-extensions
-gnome-shell-extension-arch-update
-gnome-shell-extension-dash-to-dock
-gnome-shell-extension-gsconnect
 
 # --- EndeavourOS: welcome app, guides and tools for fresh installs
 welcome
@@ -70,12 +64,6 @@ btrfs-assistant
 # window that appears when launching gparted with pkexec is noctalia's. polkitd
 # stays, since it is the system daemon and must not be touched.
 polkit-gnome
-
-# --- GNOME: the session is now niri only, login is handled by greetd with
-# noctalia-greeter. The GNOME apps I use (nautilus, loupe, papers, ...)
-# stay: they depend on the libraries, not on the shell.
-gnome-shell
-gdm
 
 # --- noctalia v4 (AUR, Quickshell based): v5 is the native extra/noctalia and
 # does not use them. Matched by exact name, so v5 is never touched.
