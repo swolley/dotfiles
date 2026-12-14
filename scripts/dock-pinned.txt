@@ -1,0 +1,7 @@
+# Launchers every machine gets in the noctalia dock: desktop entry ids, one per
+# line. setup-machine.sh adds the missing ones next to whatever is pinned
+# locally, and skips the apps that are not installed. Removing one by hand lasts
+# until the next run: drop it from here too.
+firefox
+org.gnome.Nautilus
+trash

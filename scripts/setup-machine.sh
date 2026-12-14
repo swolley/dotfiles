@@ -34,6 +34,7 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PKG_DIR="$REPO_DIR/scripts/packages"
 REMOVE_LIST="$REPO_DIR/scripts/remove.txt"
 REMOVE_SHELL_LIST="$REPO_DIR/scripts/remove-gnome-shell.txt"
+DOCK_LIST="$REPO_DIR/scripts/dock-pinned.txt"
 
 ASSUME_YES=0
 DRY_RUN=0
@@ -535,6 +536,62 @@ configure_user_settings() {
 terminal = "$HOME/.config/niri/terminal.sh run"
 EOF2
   add_screenshot_dir "$target"
+}
+
+# Shared dock launchers. The pins live in noctalia's local state, one list that
+# replaces whatever config.toml says: so the shared ones are merged into it and
+# the local ones are left alone.
+configure_dock_pins() {
+  [ -f "$DOCK_LIST" ] || return 0
+  local state="${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/settings.toml"
+  local data="${XDG_DATA_HOME:-$HOME/.local/share}"
+  local dir id
+  local ids=()
+  # the trash launcher is generated: write it now, not at the next login
+  local trash="$REPO_DIR/noctalia/.config/noctalia/trash-launcher.sh"
+  [ "$DRY_RUN" -eq 1 ] || [ ! -x "$trash" ] || "$trash"
+  while IFS= read -r id; do
+    for dir in "$data" /usr/local/share /usr/share /var/lib/flatpak/exports/share; do
+      if [ -f "$dir/applications/$id.desktop" ]; then
+        ids+=("$id")
+        break
+      fi
+    done
+  done < <(packages_of "$DOCK_LIST")
+  [ ${#ids[@]} -gt 0 ] || return 0
+
+  local mode=write
+  [ "$DRY_RUN" -eq 1 ] && mode=check
+  python3 -I - "$state" "$mode" "${ids[@]}" <<'PY'
+import json, os, re, sys, tomllib
+
+path, mode, wanted = sys.argv[1], sys.argv[2], sys.argv[3:]
+text = open(path).read() if os.path.exists(path) else ""
+pinned = tomllib.loads(text).get("dock", {}).get("pinned", [])
+missing = [i for i in wanted if i not in pinned]
+if not missing:
+    print("    dock: shared launchers already pinned")
+    sys.exit()
+print("    dock: pinning " + ", ".join(missing))
+if mode == "check":
+    sys.exit()
+
+line = "pinned = " + json.dumps(pinned + missing)
+section = re.search(r"(?m)^\[dock\][ \t]*\n", text)
+if not section:
+    text += "\n[dock]\n" + line + "\n"
+else:
+    end = re.compile(r"(?m)^\s*\[").search(text, section.end())
+    end = end.start() if end else len(text)
+    body = text[section.end():end]
+    body, n = re.subn(r"(?ms)^pinned\s*=\s*\[.*?\]", lambda m: line, body, count=1)
+    if not n:
+        body = line + "\n" + body
+    text = text[:section.end()] + body + text[end:]
+tomllib.loads(text)
+os.makedirs(os.path.dirname(path), exist_ok=True)
+open(path, "w").write(text)
+PY
 }
 
 configure_nautilus_terminal() {
@@ -1296,6 +1353,7 @@ setup_shell
 section "Monitors and bar"
 configure_monitors
 configure_user_settings
+configure_dock_pins
 
 section "Nautilus"
 configure_nautilus_terminal

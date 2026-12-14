@@ -142,6 +142,10 @@ actually present, with `pacman -Rns`, asking for confirmation first. The GNOME
 shell and gdm are in `scripts/remove-gnome-shell.txt`: while they are still
 installed they get a question of their own, and `--yes` never removes them.
 
+The dock pins are local to each machine, except the ones listed in
+`scripts/dock-pinned.txt`: the installer adds the missing ones and leaves the
+rest alone.
+
 The IDE is not in any list: if you select a `dev-*` group, the script asks
 which one to install (none, one or several). `--ide code,cursor` skips the
 question, `--ide none` installs nothing; with `--yes` and no `--ide` it uses
