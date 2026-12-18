@@ -1,13 +1,22 @@
 #!/usr/bin/env bash
-# Usage: protect-repos [-n] [owner | owner/repo ...]
-# No arguments = every repo of yours and of your organizations, as reported by gh. -n = dry run (list only).
+# Usage: protect-repos [-n | --dry-run] [owner | owner/repo ...]
+# No arguments = every repo of yours and of your organizations, as reported by gh. -n / --dry-run = list only.
 # Covers public, non-archived, non-fork repos where you have admin. Safe to re-run.
 set -u
 DRY=0
-[ "${1:-}" = "-n" ] && {
-  DRY=1
-  shift
-}
+args=()
+for a in "$@"; do
+  case $a in
+    -n | --dry-run) DRY=1 ;;
+    -*)
+      echo "unknown option: $a" >&2
+      exit 2
+      ;;
+    *) args+=("$a") ;;
+  esac
+done
+set -- "${args[@]}"
+
 HARD='{"name":"protect-default-branch-history","target":"branch","enforcement":"active","conditions":{"ref_name":{"include":["~DEFAULT_BRANCH"],"exclude":[]}},"bypass_actors":[],"rules":[{"type":"deletion"},{"type":"non_fast_forward"}]}'
 PR='{"name":"require-pr-default-branch","target":"branch","enforcement":"active","conditions":{"ref_name":{"include":["~DEFAULT_BRANCH"],"exclude":[]}},"bypass_actors":[{"actor_id":5,"actor_type":"RepositoryRole","bypass_mode":"always"}],"rules":[{"type":"pull_request","parameters":{"required_approving_review_count":0,"dismiss_stale_reviews_on_push":false,"require_code_owner_review":false,"require_last_push_approval":false,"required_review_thread_resolution":false}}]}'
 PRE='{"name":"protect-pre-release-history","target":"branch","enforcement":"active","conditions":{"ref_name":{"include":["refs/heads/pre-release"],"exclude":[]}},"bypass_actors":[],"rules":[{"type":"deletion"},{"type":"non_fast_forward"}]}'
@@ -66,4 +75,5 @@ for s in "${slugs[@]}"; do
   step "$s" "dependabot alerts" gh api -X PUT "repos/$s/vulnerability-alerts"
   step "$s" "dependabot security updates" gh api -X PUT "repos/$s/automated-security-fixes"
   step "$s" "private vuln reporting" gh api -X PUT "repos/$s/private-vulnerability-reporting"
+  echo ""
 done
