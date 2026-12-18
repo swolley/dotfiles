@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Usage: protect-repos [-n] [owner | owner/repo ...]
+# No arguments = every repo of yours and of your organizations, as reported by gh. -n = dry run (list only).
+# Covers public, non-archived, non-fork repos where you have admin. Safe to re-run.
+set -u
+DRY=0
+[ "${1:-}" = "-n" ] && {
+  DRY=1
+  shift
+}
+HARD='{"name":"protect-default-branch-history","target":"branch","enforcement":"active","conditions":{"ref_name":{"include":["~DEFAULT_BRANCH"],"exclude":[]}},"bypass_actors":[],"rules":[{"type":"deletion"},{"type":"non_fast_forward"}]}'
+PR='{"name":"require-pr-default-branch","target":"branch","enforcement":"active","conditions":{"ref_name":{"include":["~DEFAULT_BRANCH"],"exclude":[]}},"bypass_actors":[{"actor_id":5,"actor_type":"RepositoryRole","bypass_mode":"always"}],"rules":[{"type":"pull_request","parameters":{"required_approving_review_count":0,"dismiss_stale_reviews_on_push":false,"require_code_owner_review":false,"require_last_push_approval":false,"required_review_thread_resolution":false}}]}'
+PRE='{"name":"protect-pre-release-history","target":"branch","enforcement":"active","conditions":{"ref_name":{"include":["refs/heads/pre-release"],"exclude":[]}},"bypass_actors":[],"rules":[{"type":"deletion"},{"type":"non_fast_forward"}]}'
+SEC='{"security_and_analysis":{"secret_scanning":{"status":"enabled"},"secret_scanning_push_protection":{"status":"enabled"}}}'
+
+ruleset() { # slug name json
+  if gh api "repos/$1/rulesets" --jq '.[].name' | grep -qx "$2"; then
+    echo "$1: $2 exists"
+    return
+  fi
+  printf '%s' "$3" | gh api -X POST "repos/$1/rulesets" --input - --silent && echo "$1: $2 created" || echo "$1: $2 FAILED"
+}
+step() { # slug label cmd...
+  local s=$1 l=$2
+  shift 2
+  "$@" --silent && echo "$s: $l on" || echo "$s: $l FAILED"
+}
+
+FILTER='.[]|select(.visibility=="public" and (.fork|not) and (.archived|not))'
+list() { # endpoint [extra jq filter]
+  gh api --paginate "$1" --jq "$FILTER${2:-}|.full_name"
+}
+
+slugs=()
+if [ $# -eq 0 ]; then
+  # Own repos plus organization repos you can administer.
+  while read -r n; do slugs+=("$n"); done < <(list "user/repos?affiliation=owner,organization_member&per_page=100" '|select(.permissions.admin)')
+else
+  for a in "$@"; do
+    if [[ $a == */* ]]; then
+      slugs+=("$a")
+    else while read -r n; do slugs+=("$n"); done < <(list "users/$a/repos?type=owner&per_page=100"); fi
+  done
+fi
+[ ${#slugs[@]} -eq 0 ] && { echo "no repositories found (check: gh auth status)" >&2; exit 1; }
+
+for s in "${slugs[@]}"; do
+  if [ "$(gh api "repos/$s" --jq '.visibility+" "+(.permissions.admin|tostring)')" != "public true" ]; then
+    echo "$s: skipped (not public or no admin)"
+    continue
+  fi
+  b=$(gh api "repos/$s" --jq .default_branch)
+  eff=",$(gh api "repos/$s/rules/branches/$b" --jq 'map(.type)|join(",")' 2>/dev/null),"
+  need_hard=1
+  [[ $eff == *,deletion,* && $eff == *,non_fast_forward,* ]] && need_hard=0
+  need_pr=1
+  [[ $eff == *,pull_request,* ]] && need_pr=0
+  if [ $DRY = 1 ]; then
+    echo "$s [$b]: add history-protection=$need_hard require-pr=$need_pr"
+    continue
+  fi
+  [ $need_hard = 1 ] && ruleset "$s" protect-default-branch-history "$HARD" || echo "$s: history already protected"
+  [ $need_pr = 1 ] && ruleset "$s" require-pr-default-branch "$PR" || echo "$s: PR rule already present"
+  gh api "repos/$s/branches/pre-release" --silent 2>/dev/null && ruleset "$s" protect-pre-release-history "$PRE"
+  printf '%s' "$SEC" | gh api -X PATCH "repos/$s" --input - --silent && echo "$s: secret scanning + push protection on" || echo "$s: secret scanning FAILED"
+  step "$s" "dependabot alerts" gh api -X PUT "repos/$s/vulnerability-alerts"
+  step "$s" "dependabot security updates" gh api -X PUT "repos/$s/automated-security-fixes"
+  step "$s" "private vuln reporting" gh api -X PUT "repos/$s/private-vulnerability-reporting"
+done

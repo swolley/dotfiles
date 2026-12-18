@@ -22,7 +22,7 @@ Each top-level directory is a **stow package**. Stow creates symlinks from that 
 ├── starship/        → ~/.config/starship/ (structure.toml + default palette; ~/.config/starship.toml is built from them)
 ├── tmux/            → ~/.tmux.conf, ~/.tmux/
 ├── zshrc/           → ~/.zshrc, ~/.zshrc_customs.zsh
-└── scripts/         → setup-machine.sh, pkg, aur-wrap, dotfiles-updates
+└── scripts/         → setup-machine.sh, pkg, aur-wrap, dotfiles-updates, protect-repos
 ```
 
 ## Prerequisites
