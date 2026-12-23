@@ -9,7 +9,7 @@ pdo_pgsql and the rest.
 The files for those extensions are in this directory.
 `configure_php_extensions` in `setup-machine.sh` copies them to
 `/etc/php/conf.d`, skipping the ones a package already ships: `imagick`,
-`redis`, `yaml`, `igbinary`, `xdebug`, `ibm_db2` and `oci8` have their own
+`redis`, `yaml`, `igbinary`, `xdebug` and `oci8` have their own
 file in the package and must not be touched.
 
 The names are written without `.so`: PHP adds it by itself, and the two forms

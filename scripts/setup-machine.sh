@@ -671,7 +671,7 @@ configure_php_extensions() {
   # line in conf.d they stay off, and a fresh machine would install the whole
   # php group and find itself without gd, intl, pdo_pgsql and the rest.
   #
-  # Only the ones nobody owns: imagick, redis, yaml, igbinary, xdebug, ibm_db2
+  # Only the ones nobody owns: imagick, redis, yaml, igbinary, xdebug
   # and oci8 carry their own file in their package.
   local f name
   for f in "$src"/*.ini; do
