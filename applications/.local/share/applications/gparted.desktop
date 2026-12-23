@@ -3,7 +3,7 @@
 Type=Application
 Name=GParted
 Comment=Create, reorganize, and delete partitions
-Exec=sh -c "exec \"\\$HOME/.local/share/applications/gparted-wayland\" \"\\$@\"" sh %f
+Exec=sh -c "exec ~/.local/share/applications/gparted-wayland"
 Icon=gparted
 Categories=System;Filesystem;
 Keywords=Partition;Partitions;Disk;

@@ -84,8 +84,8 @@ hide_app org.gnome.FileRoller "archive manager: opened from the file, not from t
 hide_app eos-update "EndeavourOS update: I run it from the terminal"
 
 # GParted: same precedence, but here it is not hidden, the command is
-# replaced. .desktop files expand neither ~ nor environment variables, so the
-# launcher goes through sh to expand $HOME (this keeps the file portable).
+# replaced. The path is written with "~", expanded by sh: no "$" and no
+# backslashes, whose desktop-entry escaping noctalia's launcher may not undo.
 if [ -f /usr/share/applications/gparted.desktop ]; then
 cat > gparted.desktop <<EOF
 [Desktop Entry]
@@ -93,7 +93,7 @@ cat > gparted.desktop <<EOF
 Type=Application
 Name=$(grep -m1 '^Name=' /usr/share/applications/gparted.desktop | cut -d= -f2-)
 Comment=$(grep -m1 '^Comment=' /usr/share/applications/gparted.desktop | cut -d= -f2-)
-Exec=sh -c "exec \"\\\\\$HOME/.local/share/applications/gparted-wayland\" \"\\\\\$@\"" sh %f
+Exec=sh -c "exec ~/.local/share/applications/gparted-wayland"
 Icon=$(grep -m1 '^Icon=' /usr/share/applications/gparted.desktop | cut -d= -f2-)
 Categories=System;Filesystem;
 Keywords=Partition;Partitions;Disk;
