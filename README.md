@@ -147,6 +147,11 @@ The dock pins are local to each machine, except the ones listed in
 `scripts/dock-pinned.txt`: the installer adds the missing ones and leaves the
 rest alone.
 
+The installer also clones [justutils/noctalia-workloads](https://github.com/justutils/noctalia-workloads)
+into `~/.local/share/noctalia-plugins/`, registers it as a local plugin source and
+enables it; the bar widget `justutils/workloads:status` is in the shared bar.
+Re-running the installer pulls the latest version.
+
 The IDE is not in any list: if you select a `dev-*` group, the script asks
 which one to install (none, one or several). `--ide code,cursor` skips the
 question, `--ide none` installs nothing; with `--yes` and no `--ide` it uses

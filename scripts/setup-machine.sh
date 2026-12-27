@@ -619,6 +619,80 @@ open(path, "w").write(text)
 PY
 }
 
+# Workloads plugin (justutils/noctalia-workloads). noctalia's git sources want
+# a generated catalog, not a plain repo, so it is cloned here and registered as
+# a local path source; the source and the enabled id live in the local state
+# next to the dock pins. Re-running pulls the latest version.
+install_workloads_plugin() {
+  local repo="https://github.com/justutils/noctalia-workloads"
+  local dest="${XDG_DATA_HOME:-$HOME/.local/share}/noctalia-plugins/noctalia-workloads"
+  local state="${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/settings.toml"
+  if ! command -v git >/dev/null 2>&1; then
+    warn "git not installed, skipping the Workloads plugin"
+    return
+  fi
+  if [ -d "$dest/.git" ]; then
+    info "updating the Workloads plugin"
+    run git -C "$dest" pull --ff-only --quiet || warn "could not update $dest"
+  else
+    info "cloning the Workloads plugin into $dest"
+    run mkdir -p "$(dirname "$dest")"
+    run git clone --depth 1 --quiet "$repo" "$dest" || {
+      warn "could not clone $repo, skipping"
+      return
+    }
+  fi
+  [ "$DRY_RUN" -eq 1 ] && return 0
+  python3 -I - "$state" "$dest" <<'PY'
+import json, os, re, sys, tomllib
+
+path, dest = sys.argv[1:3]
+plugin = "justutils/workloads"
+text = open(path).read() if os.path.exists(path) else ""
+data = tomllib.loads(text)
+plugins = data.get("plugins", {})
+enabled = plugins.get("enabled")
+sources = plugins.get("source", [])
+changed = False
+
+if enabled is None or plugin not in enabled:
+    line = "enabled = " + json.dumps((enabled or []) + [plugin])
+    m = re.search(r"(?m)^\[plugins\][ \t]*\n", text)
+    if not m:
+        text += "\n[plugins]\n" + line + "\n"
+    else:
+        end = re.compile(r"(?m)^\s*\[").search(text, m.end())
+        end = end.start() if end else len(text)
+        body = text[m.end():end]
+        body, n = re.subn(r"(?ms)^enabled\s*=\s*\[.*?\]", lambda _: line, body, count=1)
+        if not n:
+            body = line + "\n" + body
+        text = text[:m.end()] + body + text[end:]
+    changed = True
+
+have = {(s.get("kind"), s.get("location")) for s in sources}
+add = []
+if not sources:
+    # the state would otherwise replace the default sources
+    add += [("git", "https://github.com/noctalia-dev/official-plugins", "official"),
+            ("git", "https://github.com/noctalia-dev/community-plugins", "community")]
+if ("path", dest) not in have:
+    add.append(("path", dest, "workloads"))
+for kind, loc, name in add:
+    text += f'\n[[plugins.source]]\nkind = "{kind}"\nlocation = "{loc}"\nname = "{name}"\n'
+    changed = True
+
+if changed:
+    tomllib.loads(text)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    open(path, "w").write(text)
+    print("    plugins: Workloads registered")
+else:
+    print("    plugins: Workloads already registered")
+PY
+  command -v noctalia >/dev/null 2>&1 && noctalia msg config-reload >/dev/null 2>&1 || true
+}
+
 configure_nautilus_terminal() {
   local schema=com.github.stunkymonkey.nautilus-open-any-terminal
   local cmd="$HOME/.config/niri/terminal.sh cwd"
@@ -1398,6 +1472,7 @@ section "Monitors and bar"
 configure_monitors
 configure_user_settings
 configure_dock_pins
+install_workloads_plugin
 
 section "Nautilus"
 configure_nautilus_terminal

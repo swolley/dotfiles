@@ -13,6 +13,7 @@ start = [
 ]
 end = [
     "media",
+    "justutils/workloads:status",
     "usage",
     "yuuto/arch-updater:widget",
     "tray",
