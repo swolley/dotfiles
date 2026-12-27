@@ -1,0 +1,3 @@
+# Realtime scheduling and locked memory for the audio threads. PipeWire itself
+# is in 20-niri-noctalia; scripts/audio-setup does the configuration.
+realtime-privileges

@@ -22,7 +22,7 @@ Each top-level directory is a **stow package**. Stow creates symlinks from that 
 ├── starship/        → ~/.config/starship/ (structure.toml + default palette; ~/.config/starship.toml is built from them)
 ├── tmux/            → ~/.tmux.conf, ~/.tmux/
 ├── zshrc/           → ~/.zshrc, ~/.zshrc_customs.zsh
-└── scripts/         → setup-machine.sh, pkg, aur-wrap, dotfiles-updates, protect-repos
+└── scripts/         → setup-machine.sh, audio-setup, pkg, aur-wrap, dotfiles-updates, protect-repos
 ```
 
 ## Prerequisites
@@ -121,7 +121,8 @@ stow -R zshrc
 
 After cloning the repo, `scripts/setup-machine.sh` installs the packages,
 enables the services and applies the stows. It asks group by group, except
-`base`, which it always installs.
+`base`, which it always installs. Development, audio and graphics are areas:
+one question each, no by default, and a no skips all of their groups.
 
 ```bash
 ./scripts/setup-machine.sh            # interactive
@@ -151,6 +152,22 @@ which one to install (none, one or several). `--ide code,cursor` skips the
 question, `--ide none` installs nothing; with `--yes` and no `--ide` it uses
 the first one. The list is the `IDES` array in `scripts/setup-machine.sh`: to
 add an IDE, one `key|label|packages` line is enough.
+
+The audio area also runs `scripts/audio-setup`: realtime privileges, PipeWire,
+REAPER preferences, yabridge built from source and a Wine prefix for Windows
+plugins. It works on its own and can be run again:
+
+```bash
+./scripts/audio-setup                  # asks step by step
+./scripts/audio-setup --dry-run --yes  # show what it would do
+./scripts/audio-setup --only yabridge
+./scripts/audio-setup install FILE     # Windows installer in the audio prefix
+./scripts/audio-setup open ilok        # license center: ilok, ua, waves
+```
+
+License centers need an account, so `--yes` skips them. REAPER preferences
+come from a separate repo with an `install.sh`, passed with
+`--reaper-config DIR|URL`.
 
 Left out, because they depend on the machine or on secrets: default shell,
 SSH and GPG keys, monitor layout, NVIDIA mode and the noctalia overrides in

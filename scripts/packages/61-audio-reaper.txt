@@ -1,0 +1,4 @@
+# REAPER with its two main extensions, native Linux builds.
+reaper
+sws
+reapack

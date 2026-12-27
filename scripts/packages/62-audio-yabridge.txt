@@ -1,0 +1,10 @@
+# Windows plugins: Wine, plus what scripts/audio-setup needs to build yabridge.
+# yabridge is not here on purpose: with Wine 9.22 and later the 5.1.1 release
+# ignores the mouse in plugin windows, and the fix is only in its git master.
+wine-staging
+winetricks
+meson
+ninja
+cmake
+libxcb
+rust

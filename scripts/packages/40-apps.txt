@@ -4,8 +4,6 @@ google-chrome
 obsidian
 # the IDE (code, cursor) is not here: it is chosen via the dev-* groups in setup-machine.sh
 dbeaver
-inkscape
-krita
 picard
 quodlibet
 # its GStreamer backend: WAV, FLAC, MP4 and the other demuxers live here.

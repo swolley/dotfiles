@@ -10,6 +10,10 @@
 # The IDE is not in any list: if you select a dev-* group, the script asks
 # which one to install from the IDES list below.
 #
+# The development, audio and graphics groups sit behind one question per area:
+# answering no skips all of its groups. The audio area also runs
+# scripts/audio-setup, which works on its own too.
+#
 # Usage:
 #   ./scripts/setup-machine.sh              # asks group by group
 #   ./scripts/setup-machine.sh --yes        # installs everything without asking
@@ -136,7 +140,28 @@ group_label() {
   dev-rust) echo "Rust and cargo" ;;
   dev-go) echo "Go" ;;
   dev-java) echo "OpenJDK" ;;
+  audio-base) echo "Realtime privileges for audio" ;;
+  audio-reaper) echo "REAPER with SWS and ReaPack" ;;
+  audio-yabridge) echo "Windows plugins: Wine and what yabridge needs to build" ;;
+  graphics) echo "Drawing and image editing" ;;
   *) echo "$1" ;;
+  esac
+}
+
+# Area of a group, empty for the groups that are asked on their own.
+group_area() {
+  case "$1" in
+  dev-*) echo dev ;;
+  audio-*) echo audio ;;
+  graphics*) echo graphics ;;
+  esac
+}
+
+area_label() {
+  case "$1" in
+  dev) echo "Development environment (languages and IDE)" ;;
+  audio) echo "Audio environment (REAPER, realtime, Windows plugins)" ;;
+  graphics) echo "Graphics environment" ;;
   esac
 }
 
@@ -1095,7 +1120,7 @@ setup_shell() {
 }
 
 usage() {
-  sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '2,25p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
   exit 0
 }
 
@@ -1172,6 +1197,7 @@ fi
 
 section "Packages"
 selected=()
+declare -A area_answer=() # area -> yes|no, asked once per area
 for f in "$PKG_DIR"/*.txt; do
   g=$(group_name "$f")
   # NVIDIA: ask/install only if the card is present (even with --yes/--only).
@@ -1191,12 +1217,30 @@ for f in "$PKG_DIR"/*.txt; do
     ok "$(group_label "$g") — $(pkg_summary "$f")"
     continue
   fi
+  area=$(group_area "$g")
+  if [ -n "$area" ]; then
+    if [ -z "${area_answer[$area]:-}" ]; then
+      if ask "$(area_label "$area")?"; then area_answer[$area]=yes; else area_answer[$area]=no; fi
+    fi
+    [ "${area_answer[$area]}" = yes ] || continue
+  fi
   if ask "$(group_label "$g") — $(pkg_summary "$f"). Install?"; then
     selected+=("$f")
   fi
 done
 
 [ ${#selected[@]} -gt 0 ] || die "no group selected"
+
+# audio-setup runs when the audio area was accepted, or with --only and an
+# audio group. With every package already present the area is not asked:
+# scripts/audio-setup can be run directly.
+DO_AUDIO=0
+[ "${area_answer[audio]:-}" != yes ] || DO_AUDIO=1
+if [ -n "$ONLY" ]; then
+  for f in "${selected[@]}"; do
+    [ "$(group_area "$(group_name "$f")")" != audio ] || DO_AUDIO=1
+  done
+fi
 
 select_ide
 
@@ -1373,6 +1417,16 @@ configure_corne_usb_rescan
 
 section "HDMI audio"
 configure_hdmi_surround
+
+if [ "$DO_AUDIO" -eq 1 ]; then
+  section "Audio environment"
+  audio_args=()
+  [ "$ASSUME_YES" -eq 0 ] || audio_args+=(--yes)
+  [ "$DRY_RUN" -eq 0 ] || audio_args+=(--dry-run)
+  # A failed build must not cancel the sections that follow.
+  "$REPO_DIR/scripts/audio-setup" "${audio_args[@]}" ||
+    warn "audio-setup did not finish: run scripts/audio-setup again"
+fi
 
 section "GTK appearance"
 install_qogir

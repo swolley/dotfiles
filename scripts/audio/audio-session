@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Small buffer and performance profile while a program runs, then back to
+# the previous state. Installed by scripts/audio-setup.
+#   audio-session [-b FRAMES] PROGRAM [ARGS]     e.g. audio-session -b 128 reaper
+set -euo pipefail
+buf=128
+if [ "${1:-}" = -b ]; then buf="${2:?missing buffer size}"; shift 2; fi
+[ $# -gt 0 ] || { sed -n '4s/^# *//p' "$0" >&2; exit 2; }
+prof="$(powerprofilesctl get 2>/dev/null || true)"
+restore() {
+  pw-metadata -n settings 0 clock.force-quantum 0 >/dev/null || true
+  [ -z "$prof" ] || powerprofilesctl set "$prof" || true
+}
+trap restore EXIT
+pw-metadata -n settings 0 clock.force-quantum "$buf" >/dev/null
+[ -z "$prof" ] || powerprofilesctl set performance || true
+"$@"

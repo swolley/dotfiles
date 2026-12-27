@@ -1,0 +1,273 @@
+#!/usr/bin/env bash
+# audio-setup — audio environment: realtime, PipeWire, REAPER, Windows plugins.
+#
+# setup-machine.sh runs it when the audio area is selected, but it also works
+# on its own and can be run again: what is already in place is left alone.
+#
+#   scripts/audio-setup                     asks step by step
+#   scripts/audio-setup --yes               every step except the license centers
+#   scripts/audio-setup --only realtime,yabridge
+#   scripts/audio-setup --dry-run           shows what it would do
+#   scripts/audio-setup --reaper-config DIR|URL   repo with an install.sh
+#   scripts/audio-setup --list              lists the steps
+#
+# Windows plugins and their license centers, inside the audio Wine prefix:
+#   scripts/audio-setup install FILE        runs a Windows installer (.exe, .msi)
+#   scripts/audio-setup open ilok|ua|waves  opens a license center
+#   scripts/audio-setup sync                makes new plugins visible to the DAW
+
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+YABRIDGE_URL=https://github.com/robbert-vdh/yabridge.git
+# Tested with wine-staging 11.23. Move it only after trying the new commit.
+YABRIDGE_COMMIT=7529c2d67330f7507649e903ce90782b58153a95
+YABRIDGE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/yabridge"
+BUILD_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/build/yabridge"
+PREFIX="${AUDIO_WINEPREFIX:-${XDG_DATA_HOME:-$HOME/.local/share}/wineprefixes/audio}"
+
+STEPS=(
+  "realtime|Realtime priority and locked memory for your user"
+  "pipewire|PipeWire on the project sample rate, plus the audio-session command"
+  "reaper|REAPER preferences from your own repo"
+  "yabridge|yabridge built from source (several minutes)"
+  "centers|Wine prefix for Windows plugins and license centers"
+)
+
+ASSUME_YES=0
+DRY_RUN=0
+ONLY=""
+REAPER_CONFIG="${REAPER_CONFIG:-}"
+
+CYAN="\033[1;36m" BLUE="\033[1;34m" GREEN="\033[1;32m" YELLOW="\033[1;33m"
+RED="\033[1;31m" DIM="\033[2m" RESET="\033[0m"
+section() { echo -e "\n${CYAN}==>${RESET} ${BLUE}$1${RESET}"; }
+info() { echo -e "    $*"; }
+ok() { echo -e "    ${GREEN}ok${RESET} $*"; }
+warn() { echo -e "    ${YELLOW}warning${RESET} $*"; }
+die() { echo -e "${RED}error:${RESET} $*" >&2; exit 1; }
+run() {
+  if [ "$DRY_RUN" -eq 1 ]; then echo -e "    ${DIM}\$ $*${RESET}"; else "$@"; fi
+}
+ask() {
+  [ "$ASSUME_YES" -eq 1 ] && return 0
+  local reply
+  read -rp "    $1 [y/N] " reply </dev/tty || return 1
+  case "${reply,,}" in s | si | y | yes) return 0 ;; *) return 1 ;; esac
+}
+install_file() { # install_file MODE SRC DEST
+  if cmp -s "$2" "$3"; then ok "$3"; else run install -Dm"$1" "$2" "$3"; fi
+}
+
+# Wine for the audio prefix: no menu entries, no question about Gecko.
+audio_wine() {
+  WINEPREFIX="$PREFIX" WINEDEBUG="${WINEDEBUG:--all}" \
+    WINEDLLOVERRIDES="winemenubuilder.exe=d;mshtml=" "$@"
+}
+need_prefix() {
+  command -v wine >/dev/null || die "wine is not installed"
+  [ -f "$PREFIX/system.reg" ] || die "no audio prefix yet: run scripts/audio-setup --only centers"
+}
+yabridgectl_bin() { printf '%s' "$YABRIDGE_DIR/yabridgectl"; }
+
+step_realtime() {
+  if ! pacman -Qq realtime-privileges >/dev/null 2>&1; then
+    run sudo pacman -S --needed --noconfirm realtime-privileges
+  fi
+  if [[ " $(id -nG "$USER") " == *" realtime "* ]]; then
+    ok "$USER is in the realtime group"
+  else
+    run sudo gpasswd -a "$USER" realtime
+    info "takes effect at the next login"
+  fi
+}
+
+step_pipewire() {
+  install_file 644 "$HERE/audio/50-audio.conf" "$HOME/.config/pipewire/pipewire.conf.d/50-audio.conf"
+  install_file 755 "$HERE/audio/audio-session" "$HOME/.local/bin/audio-session"
+  info "takes effect at the next login; use it as: audio-session reaper"
+}
+
+step_reaper() {
+  local src="$REAPER_CONFIG" dir="${XDG_DATA_HOME:-$HOME/.local/share}/reaper-config"
+  command -v reaper >/dev/null || warn "REAPER is not installed (group audio-reaper)"
+  if [ -z "$src" ]; then
+    [ -d "$dir" ] || {
+      warn "no preferences repo: pass --reaper-config DIR|URL, skipping"
+      return
+    }
+    src=$dir
+  fi
+  if [ ! -d "$src" ]; then
+    if [ -d "$dir/.git" ]; then run git -C "$dir" pull --ff-only; else run git clone "$src" "$dir"; fi
+    src=$dir
+  fi
+  if [ "$DRY_RUN" -eq 0 ] && [ ! -x "$src/install.sh" ]; then
+    warn "$src has no install.sh, skipping"
+    return
+  fi
+  run "$src/install.sh"
+}
+
+step_yabridge() {
+  local p missing=()
+  if [ -x "$(yabridgectl_bin)" ] && [ "$(cat "$YABRIDGE_DIR/.commit" 2>/dev/null)" = "$YABRIDGE_COMMIT" ]; then
+    ok "yabridge ${YABRIDGE_COMMIT:0:7} already built"
+    return
+  fi
+  # The packaged one would win or mix with this build: they cannot coexist.
+  if pacman -Qq yabridge >/dev/null 2>&1; then
+    warn "the yabridge package is installed: remove it (yabridge, yabridgectl) and run this step again"
+    return
+  fi
+  for p in winegcc meson ninja cargo git; do command -v "$p" >/dev/null || missing+=("$p"); done
+  if [ ${#missing[@]} -gt 0 ]; then
+    if [ "$DRY_RUN" -eq 1 ]; then
+      info "needs the audio-yabridge group (${missing[*]})"
+    else
+      warn "missing ${missing[*]}: install the audio-yabridge group first, skipping"
+      return
+    fi
+  fi
+  if [ "$DRY_RUN" -eq 1 ]; then
+    info "would build yabridge ${YABRIDGE_COMMIT:0:7} in $BUILD_DIR and install it in $YABRIDGE_DIR"
+    return
+  fi
+  # Unity builds need about 2 GB per job.
+  local jobs mem
+  mem=$(awk '/MemAvailable/ {print int($2 / 2097152)}' /proc/meminfo)
+  jobs=$(nproc)
+  [ "$mem" -ge "$jobs" ] || jobs=$((mem > 1 ? mem : 1))
+  rm -rf "${BUILD_DIR:?}"
+  mkdir -p "$BUILD_DIR" "$YABRIDGE_DIR"
+  git -C "$BUILD_DIR" init -q
+  git -C "$BUILD_DIR" fetch -q --depth 1 "$YABRIDGE_URL" "$YABRIDGE_COMMIT"
+  git -C "$BUILD_DIR" checkout -q FETCH_HEAD
+  info "building with $jobs jobs"
+  # && instead of separate lines: inside an if, set -e does not stop on errors.
+  if ! (
+    cd "$BUILD_DIR" &&
+      meson setup build --buildtype=release --cross-file=cross-wine.conf --unity=on --unity-size=1000 &&
+      ninja -C build -j"$jobs" &&
+      CARGO_TARGET_DIR="$BUILD_DIR/cargo" cargo build --release -p yabridgectl -j"$jobs"
+  ) >"$BUILD_DIR/build.log" 2>&1; then
+    tail -n 25 "$BUILD_DIR/build.log"
+    die "yabridge build failed, full log in $BUILD_DIR/build.log"
+  fi
+  install -m755 "$BUILD_DIR"/build/libyabridge-*.so "$BUILD_DIR/build/yabridge-host.exe" \
+    "$BUILD_DIR/build/yabridge-host.exe.so" "$BUILD_DIR/cargo/release/yabridgectl" "$YABRIDGE_DIR/"
+  mkdir -p "$HOME/.local/bin"
+  ln -sf "$(yabridgectl_bin)" "$HOME/.local/bin/yabridgectl"
+  printf '%s\n' "$YABRIDGE_COMMIT" >"$YABRIDGE_DIR/.commit"
+  rm -rf "${BUILD_DIR:?}"
+  ok "yabridge installed in $YABRIDGE_DIR"
+}
+
+step_centers() {
+  local vst="$PREFIX/drive_c/Program Files/Common Files/VST3" d
+  if [ -f "$PREFIX/system.reg" ]; then
+    ok "audio prefix: $PREFIX"
+  elif [ "$DRY_RUN" -eq 1 ]; then
+    info "would create the audio prefix in $PREFIX"
+  elif ! command -v wine >/dev/null; then
+    warn "wine is not installed (group audio-yabridge), skipping"
+    return
+  else
+    mkdir -p "$PREFIX"
+    audio_wine wineboot -i
+    audio_wine wineserver -w
+    # Wine links Documents, Desktop... to the real ones: installers would
+    # drop their files there.
+    for d in "$PREFIX/drive_c/users/$USER"/*; do
+      if [ -L "$d" ]; then rm "$d" && mkdir "$d"; fi
+    done
+    ok "audio prefix created in $PREFIX"
+  fi
+  if [ "$DRY_RUN" -eq 0 ] && [ -x "$(yabridgectl_bin)" ]; then
+    mkdir -p "$vst"
+    "$(yabridgectl_bin)" add "$vst"
+  fi
+  cat <<EOF
+    License centers need your account, so they are installed by hand. Download
+    the installers from the vendors, iLok first, then:
+      scripts/audio-setup install FILE
+      scripts/audio-setup open ilok|ua|waves
+      scripts/audio-setup sync
+    Waves Central does not start yet under Wine: it needs a working PowerShell.
+    A Wine upgrade can look like a new computer to iLok: deactivate the
+    machine licenses before upgrading Wine or deleting the prefix.
+EOF
+}
+
+cmd_install() {
+  local f="${1:-}"
+  [ -f "$f" ] || die "file not found: ${f:-(none)}"
+  need_prefix
+  f=$(realpath "$f")
+  case "${f,,}" in
+  *.msi) audio_wine wine msiexec /i "$(audio_wine winepath -w "$f")" ;;
+  *.exe) audio_wine wine "$f" ;;
+  *) die "not a Windows installer: $f" ;;
+  esac
+}
+
+cmd_open() {
+  local exe
+  need_prefix
+  case "${1:-}" in
+  ilok) exe="Program Files (x86)/iLok License Manager/iLok License Manager.exe" ;;
+  ua) exe="Program Files/UA Connect/UA Connect.exe" ;;
+  waves) exe="Program Files/Waves Central/Waves Central.exe" ;;
+  *) die "which one? ilok, ua or waves" ;;
+  esac
+  [ -f "$PREFIX/drive_c/$exe" ] || die "not installed: use scripts/audio-setup install FILE"
+  cd "$(dirname "$PREFIX/drive_c/$exe")"
+  audio_wine wine "$(basename "$exe")"
+}
+
+cmd_sync() {
+  [ -x "$(yabridgectl_bin)" ] || die "yabridge is not installed: run scripts/audio-setup --only yabridge"
+  "$(yabridgectl_bin)" sync --prune
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+  --yes | -y) ASSUME_YES=1 ;;
+  --dry-run | -n) DRY_RUN=1 ;;
+  --only) ONLY="${2:?--only needs a list}"; shift ;;
+  --reaper-config) REAPER_CONFIG="${2:?--reaper-config needs a folder or a URL}"; shift ;;
+  --list)
+    for s in "${STEPS[@]}"; do printf '  %-10s %s\n' "${s%%|*}" "${s#*|}"; done
+    exit 0 ;;
+  --help | -h) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  install) cmd_install "${2:-}"; exit ;;
+  open) cmd_open "${2:-}"; exit ;;
+  sync) cmd_sync; exit ;;
+  *) die "unknown option: $1 (--help for usage)" ;;
+  esac
+  shift
+done
+
+[ "$(id -u)" -ne 0 ] || die "do not run it as root"
+if [ -n "$ONLY" ]; then
+  IFS=, read -ra wanted <<<"$ONLY"
+  for w in "${wanted[@]}"; do
+    [[ " ${STEPS[*]%%|*} " == *" $w "* ]] || die "unknown step: $w (see --list)"
+  done
+fi
+
+for s in "${STEPS[@]}"; do
+  key="${s%%|*}"
+  if [ -n "$ONLY" ]; then
+    case ",$ONLY," in *",$key,"*) ;; *) continue ;; esac
+  elif [ "$ASSUME_YES" -eq 1 ]; then
+    if [ "$key" = centers ]; then
+      info "centers: skipped with --yes (accounts and licenses are yours to accept)"
+      continue
+    fi
+  elif ! ask "${s#*|}?"; then
+    continue
+  fi
+  section "Audio: $key"
+  "step_$key"
+done

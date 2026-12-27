@@ -1,0 +1,3 @@
+# Drawing and image editing.
+inkscape
+krita
