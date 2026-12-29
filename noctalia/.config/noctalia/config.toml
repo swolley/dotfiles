@@ -13,8 +13,8 @@ start = [
 ]
 end = [
     "media",
-    "justutils/workloads:status",
     "usage",
+    "status",
     "yuuto/arch-updater:widget",
     "tray",
     "clipboard",
@@ -24,8 +24,7 @@ end = [
     "brightness",
     "battery",
     "control-center",
-    "session",
-    "mirror"
+    "session"
 ]
 font_scale = 0.84999998845160007
 font_weight = 400
@@ -108,16 +107,18 @@ aur_helper = "paru"
 # terminal = ... is in 91-user.local.toml: it needs the absolute path of the
 # niri/terminal.sh script, which depends on the home.
 auto_check_hours = 1
-check_arch_news = false
+check_arch_news = true
 flatpak_enabled = true
 show_activity_graph = false
 show_changelog_after_update = false
-show_download_size = false
+show_download_size = true
 
 config_review = false
 
 # Personal preference kept here temporarily (community plugin list); final
 # decision (move to a local/override file or keep as default) deferred.
+
+notify_on_updates = false
 
 [plugins]
 enabled = [
@@ -125,7 +126,8 @@ enabled = [
     "yuuto/arch-updater",
     "icefish/phone-connect",
     "andrewdems/vpn-manager",
-    "ayagmar/headroom"
+    "ayagmar/headroom",
+    "justutils/workloads"
 ]
 
 [shell]
@@ -439,6 +441,7 @@ save_history = false
 override_duration = 3000
 
 # Tidal's track changes: toast only, nothing kept in the history.
+
 [notification.filter.tidal]
 match = "tidal"
 save_history = false
@@ -475,3 +478,30 @@ match_adjacent_spacing = true
 
 [widget.mirror]
 type = "elijaharch/wl-screen-mirror:mirror"
+
+[plugin_settings."ishan0121/shipyard"]
+compose_scan_dirs = [ "/srv/http" ]
+refresh_interval = 1
+
+[plugin_settings."justutils/workloads"]
+local_libvirt = false
+local_podman = false
+proxmox_enabled = false
+
+    [[plugins.source]]
+    kind = "git"
+    location = "https://github.com/noctalia-dev/official-plugins"
+    name = "official"
+
+    [[plugins.source]]
+    kind = "git"
+    location = "https://github.com/noctalia-dev/community-plugins"
+    name = "community"
+
+    [[plugins.source]]
+    kind = "path"
+    location = "/home/swolley/.local/share/noctalia-plugins/noctalia-workloads"
+    name = "workloads"
+
+[widget.status]
+type = "justutils/workloads:status"
