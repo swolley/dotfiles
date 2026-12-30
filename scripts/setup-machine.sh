@@ -804,34 +804,6 @@ configure_tidal() {
   run install -Dm644 "$src" "$dst"
 }
 
-configure_corne_usb_rescan() {
-  local dir="$REPO_DIR/scripts/corne-usb-rescan"
-  local xhci=0000:00:14.0
-  [ -d "$dir" ] || {
-    warn "$dir missing, skipping"
-    return
-  }
-  # Only on the machine that has that controller: elsewhere the service would
-  # be dead weight. See the README next to the script for the why.
-  if [ ! -e "/sys/bus/pci/devices/$xhci" ]; then
-    return
-  fi
-  if ! cmp -s "$dir/corne-usb-rescan.sh" /usr/local/bin/corne-usb-rescan; then
-    info "keyboard rescan script"
-    run sudo install -Dm755 "$dir/corne-usb-rescan.sh" /usr/local/bin/corne-usb-rescan
-  fi
-  if ! cmp -s "$dir/corne-usb-rescan.service" /etc/systemd/system/corne-usb-rescan.service; then
-    info "keyboard rescan unit"
-    run sudo install -Dm644 "$dir/corne-usb-rescan.service" /etc/systemd/system/corne-usb-rescan.service
-    run sudo systemctl daemon-reload
-  fi
-  if systemctl is-enabled --quiet corne-usb-rescan.service 2>/dev/null; then
-    ok "corne-usb-rescan already enabled"
-  else
-    run sudo systemctl enable corne-usb-rescan.service
-  fi
-}
-
 configure_hdmi_surround() {
   local dir="$REPO_DIR/scripts/zenbook-hdmi-surround"
   local wp="$HOME/.config/wireplumber/wireplumber.conf.d/51-pioneer-surround.conf"
@@ -1488,7 +1460,6 @@ section "Tidal"
 configure_tidal
 
 section "Keyboard"
-configure_corne_usb_rescan
 
 section "HDMI audio"
 configure_hdmi_surround
